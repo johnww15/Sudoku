@@ -1,0 +1,62 @@
+.board {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  aspect-ratio: 1;
+  width: min(100%, var(--board-size, 100%));
+  border: 2px solid var(--line-strong);
+  background: var(--cell-bg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cell {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--cell-bg);
+  font-size: 6cqi;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.given {
+  color: var(--digit-given);
+  font-weight: 700;
+}
+
+.player {
+  color: var(--digit-player);
+  font-weight: 500;
+}
+
+.selected {
+  background: var(--cell-selected);
+}
+
+.boxRight {
+  border-right: 2px solid var(--line-strong);
+}
+
+.boxBottom {
+  border-bottom: 2px solid var(--line-strong);
+}
+
+.lastCol {
+  border-right: 0;
+}
+
+.lastRow {
+  border-bottom: 0;
+}
+
+.cell:focus-visible {
+  position: relative;
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}

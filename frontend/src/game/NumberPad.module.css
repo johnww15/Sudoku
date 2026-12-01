@@ -1,0 +1,32 @@
+.pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.key {
+  min-height: 3.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--key-bg);
+  color: var(--key-text);
+  font-size: 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.key:active {
+  filter: brightness(0.9);
+}
+
+.key:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.erase {
+  font-size: 1rem;
+}

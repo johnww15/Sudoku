@@ -1,10 +1,6 @@
-import { APP_NAME } from '@sudoku/shared';
+import { SAMPLE_PUZZLE } from '@sudoku/shared';
+import { Game } from './game/Game';
 
 export function App() {
-  return (
-    <main className="app">
-      <h1>{APP_NAME}</h1>
-      <p>Coming soon.</p>
-    </main>
-  );
+  return <Game puzzle={SAMPLE_PUZZLE.puzzle} />;
 }
