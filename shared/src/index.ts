@@ -1,6 +1,7 @@
 export * from './board';
 export * from './fixtures/sample-puzzle';
 export * from './game';
+export * from './highlights';
 export * from './rules';
 
 export const APP_NAME = 'Sudoku';
