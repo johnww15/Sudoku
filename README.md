@@ -29,6 +29,24 @@ npm run dev
 - Frontend: http://localhost:5173
 - API health check: http://localhost:5173/api/health (proxied to http://localhost:3001/api/health)
 
+The health check reports `503` with `db: "error"` until the database is configured (next section).
+
+## Database (Neon)
+
+The database is PostgreSQL on [Neon](https://neon.com). The API reaches it with `pg` and Drizzle ORM.
+
+```bash
+npm i -g neon@latest
+neon login
+neon link              # pick the Neon project; writes DATABASE_URL and DATABASE_URL_UNPOOLED to .env.local (git-ignored)
+npm run db:migrate     # applies backend/drizzle migrations over the direct connection
+```
+
+- `DATABASE_URL` is the pooled connection and is what the API uses at runtime.
+- `DATABASE_URL_UNPOOLED` is the direct connection and is used only for migrations.
+- Change the schema in `backend/src/schema.ts`, run `npm run db:generate`, review the SQL in `backend/drizzle/`, then migrate. Try migrations on a branch first (`neon checkout dev --create`) before applying them to production.
+- `neon.ts` declares the Neon services for the project; `neon deploy` applies it.
+
 ## Scripts
 
 Run from the repository root.
