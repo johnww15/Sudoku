@@ -1,0 +1,115 @@
+.game {
+  --pad-height: 8rem;
+  --chrome-height: calc(var(--pad-height) + 6rem);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 34rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(0.5rem + env(safe-area-inset-top)) calc(0.5rem + env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom)) calc(0.5rem + env(safe-area-inset-left));
+}
+
+.header {
+  width: 100%;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.boardArea {
+  --board-size: calc(100dvh - var(--chrome-height));
+
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.controls {
+  width: 100%;
+  min-height: var(--pad-height);
+}
+
+.solved {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: var(--pad-height);
+}
+
+.solvedText {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.again {
+  min-height: 3.25rem;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.again:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    grid-template-areas:
+      'header header'
+      'board controls';
+    align-content: center;
+    align-items: center;
+    column-gap: 2rem;
+    max-width: 60rem;
+  }
+
+  .header {
+    grid-area: header;
+  }
+
+  .boardArea {
+    --board-size: calc(100dvh - 8rem);
+
+    grid-area: board;
+  }
+
+  .controls {
+    grid-area: controls;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .game {
+    grid-template-areas: 'board controls';
+  }
+
+  .header {
+    display: none;
+  }
+
+  .boardArea {
+    --board-size: calc(100dvh - 2rem);
+  }
+}
