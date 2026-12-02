@@ -9,6 +9,9 @@ import { PLAYED_QUERY_KEY, playPath } from './Home';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from './levels';
 import { usePlayedStore } from './played';
 
+const EMPTY_BOARD = '0'.repeat(81);
+const NBSP = ' ';
+
 function positiveInt(value: string | null): number | null {
   if (value === null) return null;
   const parsed = Number(value);
@@ -84,11 +87,16 @@ export function Play() {
   }
 
   if (!loaded.data) {
+    // Same layout as the finished game, so the board fills in without the page changing.
     return (
-      <main className={styles.page} aria-busy="true">
-        <h1 className={styles.heading}>{LEVEL_INFO[difficulty].label}</h1>
-        <div className={styles.skeleton} role="status" aria-label="Loading puzzle" />
-      </main>
+      <Game
+        key={`loading-${location.key}`}
+        puzzle={EMPTY_BOARD}
+        heading={LEVEL_INFO[difficulty].label}
+        caption={number === null ? NBSP : `Puzzle #${number}`}
+        loading
+        onHome={() => void navigate('/')}
+      />
     );
   }
 
@@ -98,7 +106,8 @@ export function Play() {
       <Game
         key={`${location.key}-${dto.id}`}
         puzzle={puzzle}
-        heading={`${LEVEL_INFO[difficulty].label} #${dto.number}`}
+        heading={LEVEL_INFO[difficulty].label}
+        caption={`Puzzle #${dto.number}`}
         onHome={() => void navigate('/')}
         onSolved={() => {
           void store

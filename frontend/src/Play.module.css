@@ -21,13 +21,6 @@
   text-align: center;
 }
 
-.skeleton {
-  width: min(100%, calc(100dvh - 14rem));
-  aspect-ratio: 1;
-  border-radius: 0.5rem;
-  background: var(--cell-peer);
-}
-
 .actions {
   display: flex;
   flex-direction: column;
