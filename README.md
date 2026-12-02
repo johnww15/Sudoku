@@ -1,13 +1,13 @@
 # Sudoku
 
-A mobile-first Sudoku web app with four difficulty levels, hint tracking, achievements, and customisable themes. Built as a React frontend and a Node API in a single repository, deployed on Vercel with PostgreSQL on Neon.
+A mobile-first Sudoku web app with four difficulty levels, hint tracking, achievements, and customisable themes. Built as a React frontend and a Node API in a single repository, deployed as a single Vercel project with PostgreSQL on Neon.
 
 The full product and technical specification is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Tech stack
 
 - **Frontend:** React, TypeScript, Vite
-- **Backend:** Node, TypeScript, Hono (Vercel serverless functions)
+- **Backend:** Node, TypeScript, Hono (one Vercel serverless function)
 - **Database:** PostgreSQL (Neon)
 - **Shared code:** TypeScript package used by both apps
 - **Tooling:** npm workspaces, ESLint, Prettier, Vitest, GitHub Actions
@@ -47,6 +47,16 @@ npm run db:migrate     # applies backend/drizzle migrations over the direct conn
 - Change the schema in `backend/src/schema.ts`, run `npm run db:generate`, review the SQL in `backend/drizzle/`, then migrate. Try migrations on a branch first (`neon checkout dev --create`) before applying them to production.
 - `neon.ts` declares the Neon services for the project; `neon deploy` applies it.
 
+## Deployment (Vercel)
+
+One Vercel project serves both the frontend and the API, so the browser only talks to a single origin (cookies are first-party, no CORS).
+
+- **Project settings:** import the repository with the Root Directory set to the repository root and the Framework Preset set to Vite. Leave the build, output and install settings at their defaults; `vercel.json` sets them.
+- **Environment variables:** `DATABASE_URL` (pooled Neon connection) for Production and Preview. See `.env.example` for every variable.
+- **How it builds:** `vercel.json` builds the Vite app into `frontend/dist` and bundles the API (`npm run build:vercel`) into `backend/dist/vercel.js`, which the committed `api/index.js` re-exports. The bundle is needed because Vercel runs plain Node, which cannot load the shared package's TypeScript source.
+- **Migrations:** run automatically on pushes to `main` by the _Migrate_ GitHub workflow (repository secret `DATABASE_URL_UNPOOLED`), or locally with `npm run db:migrate`.
+- **Previews:** each pull request gets its own preview of the frontend and API. Connect the Vercel–Neon integration so previews use a Neon branch database instead of production.
+
 ## Scripts
 
 Run from the repository root.
@@ -66,7 +76,8 @@ Run from the repository root.
 ```
 .
 ├── frontend/   React + Vite app
-├── backend/    Hono API
+├── backend/    Hono API source
+├── api/        Vercel function stub (re-exports the bundled backend)
 ├── shared/     Types and logic shared by frontend and backend
 ├── docs/       Specification
 └── .github/    CI workflow and pull request template

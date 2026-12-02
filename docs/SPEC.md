@@ -20,15 +20,15 @@ Daily puzzles, leaderboards, multiplayer, social login/SSO, email of any kind, n
 
 ## 2. Decisions Log
 
-| Area          | Decision                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| Frontend      | React + TypeScript, built with Vite, deployed on Vercel                                                     |
-| Backend       | Node + TypeScript API deployed as Vercel serverless functions (separate Vercel project)                     |
-| Database      | PostgreSQL on Neon (free tier)                                                                              |
-| Repo          | Single GitHub monorepo with separate `frontend/`, `backend/`, `shared/` packages                            |
-| Identity      | Guest-first; optional account with **username + password only** (no email, no SSO)                          |
-| Puzzle source | Server-side generation, uniqueness-checked, graded by human solving techniques, pre-generated into Postgres |
-| v1 extras     | Pencil notes, undo/redo, installable PWA with offline play                                                  |
+| Area          | Decision                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| Frontend      | React + TypeScript, built with Vite, deployed on Vercel                                                       |
+| Backend       | Node + TypeScript API deployed as a Vercel serverless function in the **same** Vercel project as the frontend |
+| Database      | PostgreSQL on Neon (free tier)                                                                                |
+| Repo          | Single GitHub monorepo with separate `frontend/`, `backend/`, `shared/` packages                              |
+| Identity      | Guest-first; optional account with **username + password only** (no email, no SSO)                            |
+| Puzzle source | Server-side generation, uniqueness-checked, graded by human solving techniques, pre-generated into Postgres   |
+| v1 extras     | Pencil notes, undo/redo, installable PWA with offline play                                                    |
 
 ## 3. Gameplay Requirements
 
@@ -206,8 +206,9 @@ Implemented as **CSS custom properties (design tokens)** applied on the root ele
 
 ```
 /
-├── frontend/          # React + Vite app (Vercel project A)
-├── backend/           # API (Vercel project B, serverless functions)
+├── frontend/          # React + Vite app (static build served by the Vercel project)
+├── backend/           # API source; bundled into the Vercel function in api/
+├── api/               # Committed Vercel function stub that re-exports the bundled backend handler
 ├── shared/            # Types, Zod schemas, sudoku engine, achievements engine
 ├── scripts/           # Puzzle generation/grading/seeding CLI (added with the puzzle engine)
 ├── docs/              # This specification
@@ -228,7 +229,11 @@ Node + TypeScript on Vercel Functions. Hono (small, serverless-friendly, typed) 
 
 ### 9.4 Frontend ↔ backend and cookies
 
-Two Vercel projects on different domains would make the session cookie third-party. To avoid that, the frontend project uses a **Vercel rewrite** (`/api/*` → backend URL) so the browser only ever talks to the frontend origin; cookies stay first-party and CORS is unnecessary. If a custom domain is added later, both can live under one domain instead.
+One Vercel project serves both. The Vite build is the static site and `/api/*` is a single serverless function, so the browser only ever talks to one origin: the session cookie is first-party and CORS is unnecessary, with no rewrite or second project involved. A PR preview deployment contains its own frontend and its own API, wired to a Neon branch database, so previews never touch production data.
+
+The function is bundled at build time (esbuild) because Vercel runs plain Node, which cannot load the shared package's TypeScript source. Vercel registers functions from files present _before_ the build, so a small stub `api/index.js` is committed and re-exports the generated bundle in `backend/dist/`. Frontend and API are deployed and rolled back together.
+
+_Decision (2026-12-02):_ an earlier draft used two Vercel projects joined by a rewrite. It was dropped because it needed cross-project configuration, let frontend previews call the production API, and cost repeated deployment fixes for no user-visible benefit. Split them again only if a non-web client or a heavy background service is ever added.
 
 ### 9.5 Puzzle generation pipeline
 
@@ -321,11 +326,11 @@ Conventions: Zod-validated bodies, consistent error shape `{ error: { code, mess
 - **Theme tests:** automated contrast check over every theme × palette × font combination.
 - **E2E (Playwright, mobile viewport):** guest play to completion, hint limit of 3, same-number highlight, offline play then sync, register → import guest history.
 - **CI (GitHub Actions):** lint, typecheck, test on every PR; drizzle migrations applied on deploy; scheduled workflow to top up puzzle pools.
-- **Deploy:** two Vercel projects pointing at `frontend/` and `backend/` as root directories; preview deployments per PR using a Neon branch database.
+- **Deploy:** one Vercel project at the repository root (static Vite build plus one bundled API function); preview deployments per PR using a Neon branch database.
 
 ## 15. Milestones
 
-1. **M0 – Scaffold & deploy:** monorepo, workspaces, CI, both Vercel projects live with hello-world, Neon connected, rewrite working.
+1. **M0 – Scaffold & deploy:** monorepo, workspaces, CI, one Vercel project live with a frontend page showing API and database status, Neon connected.
 2. **M1 – Engine:** solver, uniqueness check, technique grader, generator, seed script, first pools in Postgres.
 3. **M2 – Core gameplay (guest, local only):** board, number pad, notes, undo/redo, same-number highlight, hints (3/game), timer, completion screen, local persistence.
 4. **M3 – Accounts & sync:** register/login, game submission, stats, guest import.
