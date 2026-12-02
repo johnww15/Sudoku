@@ -71,7 +71,7 @@ describe('home screen', () => {
     );
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: /^Hard/ }));
-    expect(await screen.findByRole('heading', { name: 'Hard #7' })).toBeInTheDocument();
+    expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
     const call = fetchMock.mock.calls.map(([url]) => url).find((url) => url.includes('/puzzles'));
     expect(call).toContain('difficulty=hard');
   });
@@ -81,7 +81,7 @@ describe('home screen', () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(9, 'hard', 'other')));
     renderApp('/', createMemoryStore([played]));
     fireEvent.click(await screen.findByRole('button', { name: /^Hard/ }));
-    await screen.findByRole('heading', { name: 'Hard #9' });
+    await screen.findByText('Puzzle #9');
     const urls = fetchMock.mock.calls.map(([url]) => decodeURIComponent(url));
     expect(urls.some((url) => url.includes(`exclude=${PUZZLE_ID}`))).toBe(true);
   });
@@ -92,7 +92,7 @@ describe('home screen', () => {
     fireEvent.change(screen.getByLabelText('Difficulty'), { target: { value: 'hard' } });
     fireEvent.change(screen.getByLabelText('Puzzle number'), { target: { value: '137' } });
     fireEvent.click(screen.getByRole('button', { name: 'Go' }));
-    expect(await screen.findByRole('heading', { name: 'Hard #137' })).toBeInTheDocument();
+    expect(await screen.findByText('Puzzle #137')).toBeInTheDocument();
     const url = fetchMock.mock.calls.map(([u]) => u).find((u) => u.includes('number='));
     expect(url).toContain('number=137');
   });
@@ -102,7 +102,8 @@ describe('play screen', () => {
   it('shows a loading state straight away', () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     renderApp('/play?difficulty=easy');
-    expect(screen.getByRole('status', { name: 'Loading puzzle' })).toBeInTheDocument();
+    expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Easy' })).toBeInTheDocument();
   });
 
   it('shows a friendly error and recovers on retry', async () => {
@@ -111,7 +112,7 @@ describe('play screen', () => {
     renderApp('/play?difficulty=easy');
     expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load a puzzle');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('heading', { name: 'Easy #2' })).toBeInTheDocument();
+    expect(await screen.findByText('Puzzle #2')).toBeInTheDocument();
   });
 
   it('sends unknown difficulties back home', () => {
@@ -122,13 +123,13 @@ describe('play screen', () => {
   it('records a completed puzzle and offers a disguised replay', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
     const store = renderApp('/play?difficulty=hard');
-    await screen.findByRole('heading', { name: 'Hard #7' });
+    await screen.findByText('Puzzle #7');
     solveWholeBoard();
     await waitFor(async () => {
       expect(await store.list()).toEqual([{ id: PUZZLE_ID, difficulty: 'hard', number: 7 }]);
     });
     fireEvent.click(screen.getByRole('button', { name: 'Replay this puzzle' }));
-    expect(await screen.findByRole('heading', { name: 'Hard #7' })).toBeInTheDocument();
+    expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
     const urls = fetchMock.mock.calls.map(([url]) => url);
     expect(urls.at(-1)).toContain('number=7');
     // The replay is shown through the disguise, so the givens no longer match the stored puzzle.

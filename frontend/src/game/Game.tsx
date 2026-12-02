@@ -12,6 +12,10 @@ interface GameProps {
   puzzle: string;
   /** Title shown in the header, e.g. "Hard #137". Defaults to the app name. */
   heading?: string;
+  /** Small caption under the title, e.g. "Puzzle #137". Pass a non-breaking space to reserve the row. */
+  caption?: string;
+  /** Shows the empty board while a puzzle is being fetched: same layout, nothing to tap. */
+  loading?: boolean;
   onHome?: () => void;
   /** Called once when the board becomes solved. */
   onSolved?: () => void;
@@ -21,7 +25,15 @@ interface GameProps {
 
 const NO_CELLS: ReadonlySet<number> = new Set();
 
-export function Game({ puzzle, heading = APP_NAME, onHome, onSolved, solvedActions }: GameProps) {
+export function Game({
+  puzzle,
+  heading = APP_NAME,
+  caption,
+  loading = false,
+  onHome,
+  onSolved,
+  solvedActions,
+}: GameProps) {
   const [state, dispatch] = useReducer(gameReducer, puzzle, createGame);
   const [settings, updateSettings] = useSettings();
   const [pickedDigit, setPickedDigit] = useState<number | null>(null);
@@ -65,7 +77,7 @@ export function Game({ puzzle, heading = APP_NAME, onHome, onSolved, solvedActio
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (loading || event.ctrlKey || event.metaKey || event.altKey) return;
       const action = actionForKey(event.key);
       if (!action) return;
       event.preventDefault();
@@ -75,17 +87,20 @@ export function Game({ puzzle, heading = APP_NAME, onHome, onSolved, solvedActio
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, []);
+  }, [loading]);
 
   return (
-    <main className={styles.game}>
+    <main className={styles.game} aria-busy={loading || undefined}>
       <header className={styles.header}>
         {onHome && (
           <button type="button" className={styles.homeButton} onClick={onHome}>
             Home
           </button>
         )}
-        <h1 className={styles.title}>{heading}</h1>
+        <div className={styles.titleBlock}>
+          <h1 className={styles.title}>{heading}</h1>
+          {caption !== undefined && <p className={styles.caption}>{caption}</p>}
+        </div>
         <button
           type="button"
           className={styles.settingsButton}
@@ -110,7 +125,7 @@ export function Game({ puzzle, heading = APP_NAME, onHome, onSolved, solvedActio
         />
       )}
 
-      <div className={styles.boardArea}>
+      <div className={styles.boardArea} inert={loading} data-loading={loading || undefined}>
         <Board
           cells={state.cells}
           selected={state.selected}
@@ -119,7 +134,7 @@ export function Game({ puzzle, heading = APP_NAME, onHome, onSolved, solvedActio
         />
       </div>
 
-      <section className={styles.controls}>
+      <section className={styles.controls} inert={loading}>
         {state.status === 'solved' ? (
           <div role="status" className={styles.solved}>
             <p className={styles.solvedText}>Solved!</p>
