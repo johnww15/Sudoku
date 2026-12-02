@@ -21,7 +21,8 @@
     "format:check": "prettier --check .",
     "prepare": "husky || true",
     "db:generate": "npm run db:generate -w @sudoku/backend",
-    "db:migrate": "npm run db:migrate -w @sudoku/backend"
+    "db:migrate": "npm run db:migrate -w @sudoku/backend",
+    "build:vercel": "npm run build:vercel -w @sudoku/backend && npm run build -w @sudoku/frontend"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
