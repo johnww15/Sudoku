@@ -57,6 +57,13 @@ One Vercel project serves both the frontend and the API, so the browser only tal
 - **Migrations:** run automatically on pushes to `main` by the _Migrate_ GitHub workflow (repository secret `DATABASE_URL_UNPOOLED`), or locally with `npm run db:migrate`.
 - **Previews:** each pull request gets its own preview of the frontend and API. Connect the Vercel–Neon integration so previews use a Neon branch database instead of production.
 
+### Region, cold starts and rollback
+
+- **Region:** the function runs in `sin1` (Singapore, set in `vercel.json`) next to the Neon database in `ap-southeast-1`. Running it in the default US region made each health check about 0.7 s instead of about 0.3 s. Keep the two regions together if either moves.
+- **Cold start:** the first request after an idle period is slower (function start, plus Neon waking its compute if it suspended). Measured on 2026-12-02: first request about 2.1 s before the region change and about 0.45 s after it; warm requests about 0.3 s. These are single samples from one network. The app shell must not wait on the API.
+- **Roll back a deployment:** in the Vercel project open Deployments, pick the last good one and choose _Promote to Production_ (or run `vercel rollback`). Frontend and API roll back together.
+- **Roll back a migration:** Drizzle migrations only move forward. To undo one, write a new migration that reverses it. If data was damaged, restore the Neon `production` branch to a point in time before the migration (Neon console, Restore). Try risky migrations on a Neon branch first.
+
 ## Scripts
 
 Run from the repository root.
