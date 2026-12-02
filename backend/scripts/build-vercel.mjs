@@ -8,7 +8,7 @@ const root = (path) => fileURLToPath(new URL(path, import.meta.url));
 // so inline it. Everything else stays external and is installed in the function.
 await build({
   entryPoints: [root('../src/vercel.ts')],
-  outfile: root('../api/index.js'),
+  outfile: root('../dist/vercel.js'),
   bundle: true,
   platform: 'node',
   format: 'esm',
