@@ -1,12 +1,26 @@
-import { SAMPLE_PUZZLE } from '@sudoku/shared';
-import { ApiStatus } from './ApiStatus';
-import { Game } from './game/Game';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { Home } from './Home';
+import { Play } from './Play';
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/play" element={<Play />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+const queryClient = new QueryClient();
 
 export function App() {
   return (
-    <>
-      <Game puzzle={SAMPLE_PUZZLE.puzzle} />
-      <ApiStatus />
-    </>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }
