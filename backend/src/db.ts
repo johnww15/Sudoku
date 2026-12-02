@@ -17,6 +17,14 @@ let instance: { pool: Pool; db: Database } | undefined;
 
 /** One pooled client per process, created on first use from the pooled `DATABASE_URL`. */
 export function getDatabase(): Database {
+  return getInstance().db;
+}
+
+export function getDatabasePool(): Pool {
+  return getInstance().pool;
+}
+
+function getInstance(): { pool: Pool; db: Database } {
   if (!instance) {
     const url = process.env.DATABASE_URL;
     if (!url) {
@@ -28,7 +36,7 @@ export function getDatabase(): Database {
     });
     instance = { pool, db: drizzle(pool, { schema }) };
   }
-  return instance.db;
+  return instance;
 }
 
 export async function closeDatabase(): Promise<void> {
