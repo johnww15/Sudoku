@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 
@@ -16,3 +17,7 @@ await build({
   alias: { '@sudoku/shared': root('../../shared/src/index.ts') },
   logLevel: 'info',
 });
+
+// Without a framework preset Vercel expects static output; this API has none beyond a robots file.
+await mkdir(root('../public'), { recursive: true });
+await writeFile(root('../public/robots.txt'), 'User-agent: *\nDisallow: /\n');
