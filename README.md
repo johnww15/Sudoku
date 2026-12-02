@@ -102,6 +102,22 @@ Workspace packages are imported by name, for example `import { APP_NAME } from '
 - **Grader:** `gradePuzzle` rates a unique puzzle Easy, Medium, Hard or Insane from the hardest technique it needs, with a weighted score as a tiebreaker. A puzzle the techniques cannot finish gets no difficulty. All tuning lives in `DIFFICULTY_THRESHOLDS` (`grader.ts`) and the per-technique `level` and `weight` (`human-solver.ts`).
 - **Try it:** `npm run grade -w scripts -- <81-character puzzle>` (use `0` or `.` for blanks) prints the solution count, difficulty, hardest technique, score and techniques used.
 
+## Puzzles
+
+Puzzles are generated ahead of time and stored in the `puzzles` table; the API only reads them. Generation never runs in a request handler.
+
+```bash
+npm run puzzles:generate -- --difficulty hard --count 100      # add 100 new Hard puzzles
+npm run puzzles:generate -- --difficulty all --top-up-to 500   # fill every level up to 500 stored
+npm run puzzles:generate -- --difficulty insane --count 20 --dry-run   # generate and report, write nothing
+```
+
+- Each puzzle is carved from a random solved grid with exactly one solution, graded by the engine, and kept only if it lands in the requested difficulty. Duplicates (including rotated, reflected or relabelled copies) are rejected by a canonical form stored in `canonical_hash`.
+- Every run prints the acceptance rate and time per puzzle. Hard puzzles are rare (about 0.4% of candidates), so a Hard run is slower than the others.
+- Each puzzle has a number within its difficulty ("Hard #137"). `GET /api/puzzles?difficulty=hard&number=137` returns that puzzle; `GET /api/puzzles?difficulty=hard&count=3&exclude=<id>,<id>` returns random puzzles, avoiding the excluded ids where possible.
+- A replay of a puzzle can be shown through `disguisePuzzle` (in `shared`), which relabels digits and rearranges the grid so it looks new while staying logically identical.
+- **Safety:** the script refuses to write when the target is the `production` Neon branch (or the branch cannot be identified) unless you pass `--confirm-production`. Rehearse on a branch first: `neon branches create --name rehearsal --parent production`, then point `DATABASE_URL` and `NEON_BRANCH` at it for the run.
+
 ## Conventions
 
 - Branches: `feature/<short-description>`; open a pull request into `main`.

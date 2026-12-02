@@ -3,6 +3,7 @@ import { handle } from 'hono/vercel';
 import { createApp } from './app';
 import { getDatabase, getDatabasePool } from './db';
 import { checkDatabase } from './health';
+import { createPuzzleStore } from './puzzles';
 
 let poolAttached = false;
 
@@ -15,7 +16,10 @@ function database() {
   return getDatabase();
 }
 
-const app = createApp({ checkDatabase: () => checkDatabase(database()) });
+const app = createApp({
+  checkDatabase: () => checkDatabase(database()),
+  puzzles: createPuzzleStore(database),
+});
 
 export const GET = handle(app);
 export const POST = handle(app);

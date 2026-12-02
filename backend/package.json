@@ -28,5 +28,10 @@
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
     "vitest": "^5.1.2"
+  },
+  "exports": {
+    "./db": "./src/db.ts",
+    "./env": "./src/env.ts",
+    "./schema": "./src/schema.ts"
   }
 }
