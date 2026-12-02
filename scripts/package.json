@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "grade": "tsx src/grade.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "generate": "tsx src/generate.ts"
   },
   "dependencies": {
-    "@sudoku/shared": "*"
+    "@sudoku/backend": "*",
+    "@sudoku/shared": "*",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

@@ -242,7 +242,9 @@ _Decision (2026-12-02):_ an earlier draft used two Vercel projects joined by a r
 3. Puzzles that do not land cleanly in a level are discarded.
 4. Accepted puzzles are inserted into Postgres (`givens`, `solution`, `difficulty`, `score`, `hardest_technique`, `generator_version`), de-duplicated by canonical form (also considering symmetries/relabelling).
 5. Generation is **not** done in request handlers (Insane generation is slow and serverless timeouts are short). It runs as a script locally and via a **scheduled GitHub Actions workflow** that tops up each difficulty pool to a target size (e.g. 500+ per level). Neon free storage (0.5 GB) is ample: each puzzle is roughly 200 bytes.
-6. Serving a puzzle is a cheap indexed read, preferring puzzles the user has not played.
+6. Serving a puzzle is a cheap indexed read, preferring puzzles the user has not played; if a player has seen them all, a random puzzle is repeated rather than failing.
+7. Every puzzle has a human-friendly **number** within its difficulty ("Hard #137"), assigned in insertion order, so players can name a puzzle, share it and replay it.
+8. **Replay disguise.** A reattempt of a puzzle the player has already played is shown through a random equivalent transformation (digit relabelling, rotations and reflections, swapping bands or stacks and rows or columns within a band or stack). These never change uniqueness or difficulty, so the puzzle is the same logically but looks new and the old solution cannot be memorised. The stored puzzle and its id/number stay canonical; the client keeps the transformation seed with the saved game so a resumed game shows the same view. A first play is not disguised.
 
 ### 9.6 Trust model
 
@@ -258,8 +260,8 @@ sessions
   id (uuid pk), user_id → users, token_hash, created_at, expires_at, user_agent
 
 puzzles
-  id (uuid pk), difficulty (enum easy|medium|hard|insane), givens (char(81)),
-  solution (char(81)), technique_score (int), hardest_technique (text),
+  id (uuid pk), difficulty (enum easy|medium|hard|insane), number (int, unique per difficulty),
+  givens (char(81)), solution (char(81)), technique_score (int), hardest_technique (text),
   generator_version (int), canonical_hash (unique), created_at
 
 games
@@ -286,18 +288,18 @@ In-progress game state (board, notes, undo stack) stays on-device by default; op
 
 ## 11. API (REST, JSON, all under `/api`)
 
-| Method  | Path                          | Purpose                                                            |
-| ------- | ----------------------------- | ------------------------------------------------------------------ |
-| POST    | `/auth/register`              | Create account and start session                                   |
-| POST    | `/auth/login`                 | Start session                                                      |
-| POST    | `/auth/logout`                | End session                                                        |
-| GET     | `/me`                         | Current user, preferences                                          |
-| GET     | `/puzzles?difficulty=&count=` | Fetch puzzle(s), preferring unseen                                 |
-| POST    | `/games`                      | Submit a completed/abandoned game (idempotent on `client_game_id`) |
-| POST    | `/games/import`               | Bulk-import guest history on registration                          |
-| GET     | `/stats`                      | Aggregated stats                                                   |
-| GET     | `/achievements`               | Definitions + unlock state and progress                            |
-| GET/PUT | `/preferences`                | Theme, palette, font, settings                                     |
+| Method  | Path                          | Purpose                                                             |
+| ------- | ----------------------------- | ------------------------------------------------------------------- |
+| POST    | `/auth/register`              | Create account and start session                                    |
+| POST    | `/auth/login`                 | Start session                                                       |
+| POST    | `/auth/logout`                | End session                                                         |
+| GET     | `/me`                         | Current user, preferences                                           |
+| GET     | `/puzzles?difficulty=&count=` | Fetch puzzle(s), preferring unseen; `number=` fetches one by number |
+| POST    | `/games`                      | Submit a completed/abandoned game (idempotent on `client_game_id`)  |
+| POST    | `/games/import`               | Bulk-import guest history on registration                           |
+| GET     | `/stats`                      | Aggregated stats                                                    |
+| GET     | `/achievements`               | Definitions + unlock state and progress                             |
+| GET/PUT | `/preferences`                | Theme, palette, font, settings                                      |
 
 Conventions: Zod-validated bodies, consistent error shape `{ error: { code, message } }`, `Cache-Control` on puzzle reads off, idempotent writes.
 

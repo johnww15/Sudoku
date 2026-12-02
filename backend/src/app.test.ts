@@ -1,16 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
+import type { PuzzleStore } from './puzzles';
+
+const noPuzzles: PuzzleStore = {
+  pick: () => Promise.resolve([]),
+  byNumber: () => Promise.resolve(null),
+};
 
 describe('GET /api/health', () => {
   it('reports ok with the schema version when the database answers', async () => {
-    const app = createApp({ checkDatabase: () => Promise.resolve({ schemaVersion: '1' }) });
+    const app = createApp({
+      checkDatabase: () => Promise.resolve({ schemaVersion: '1' }),
+      puzzles: noPuzzles,
+    });
     const res = await app.request('/api/health');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, app: 'Sudoku', db: 'ok', schemaVersion: '1' });
   });
 
   it('reports a null schema version before migrations have run', async () => {
-    const app = createApp({ checkDatabase: () => Promise.resolve({ schemaVersion: null }) });
+    const app = createApp({
+      checkDatabase: () => Promise.resolve({ schemaVersion: null }),
+      puzzles: noPuzzles,
+    });
     const res = await app.request('/api/health');
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true, db: 'ok', schemaVersion: null });
@@ -20,6 +32,7 @@ describe('GET /api/health', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const app = createApp({
       checkDatabase: () => Promise.reject(new Error('connect ECONNREFUSED secret-host')),
+      puzzles: noPuzzles,
     });
     const res = await app.request('/api/health');
     expect(res.status).toBe(503);
@@ -30,7 +43,10 @@ describe('GET /api/health', () => {
   });
 
   it('returns 404 for unknown routes', async () => {
-    const app = createApp({ checkDatabase: () => Promise.resolve({ schemaVersion: null }) });
+    const app = createApp({
+      checkDatabase: () => Promise.resolve({ schemaVersion: null }),
+      puzzles: noPuzzles,
+    });
     const res = await app.request('/api/nope');
     expect(res.status).toBe(404);
   });

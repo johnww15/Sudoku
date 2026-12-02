@@ -13,6 +13,9 @@ await build({
   format: 'esm',
   target: 'node24',
   packages: 'external',
-  alias: { '@sudoku/shared': root('../../shared/src/index.ts') },
+  alias: {
+    '@sudoku/shared/api': root('../../shared/src/api.ts'),
+    '@sudoku/shared': root('../../shared/src/index.ts'),
+  },
   logLevel: 'info',
 });
