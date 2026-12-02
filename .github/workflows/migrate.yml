@@ -1,0 +1,29 @@
+name: Migrate
+
+# Applies Drizzle migrations to the production Neon branch when main changes.
+# Requires the repository secret DATABASE_URL_UNPOOLED (direct production connection string).
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/drizzle/**
+      - backend/drizzle.config.ts
+  workflow_dispatch:
+
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
