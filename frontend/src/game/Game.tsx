@@ -1,5 +1,6 @@
 import { APP_NAME, createGame, gameReducer, getHighlights, remainingByDigit } from '@sudoku/shared';
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useSettings } from '../settings/useSettings';
 import { Board } from './Board';
 import styles from './Game.module.css';
@@ -9,15 +10,31 @@ import { SettingsPanel } from './SettingsPanel';
 
 interface GameProps {
   puzzle: string;
+  /** Title shown in the header, e.g. "Hard #137". Defaults to the app name. */
+  heading?: string;
+  onHome?: () => void;
+  /** Called once when the board becomes solved. */
+  onSolved?: () => void;
+  /** Replaces the default "Play again" button on the solved panel. */
+  solvedActions?: ReactNode;
 }
 
 const NO_CELLS: ReadonlySet<number> = new Set();
 
-export function Game({ puzzle }: GameProps) {
+export function Game({ puzzle, heading = APP_NAME, onHome, onSolved, solvedActions }: GameProps) {
   const [state, dispatch] = useReducer(gameReducer, puzzle, createGame);
   const [settings, updateSettings] = useSettings();
   const [pickedDigit, setPickedDigit] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const onSolvedRef = useRef(onSolved);
+  useEffect(() => {
+    onSolvedRef.current = onSolved;
+  });
+  const solved = state.status === 'solved';
+  useEffect(() => {
+    if (solved) onSolvedRef.current?.();
+  }, [solved]);
 
   const activeDigit = settings.digitFirst ? pickedDigit : null;
 
@@ -63,7 +80,12 @@ export function Game({ puzzle }: GameProps) {
   return (
     <main className={styles.game}>
       <header className={styles.header}>
-        <h1 className={styles.title}>{APP_NAME}</h1>
+        {onHome && (
+          <button type="button" className={styles.homeButton} onClick={onHome}>
+            Home
+          </button>
+        )}
+        <h1 className={styles.title}>{heading}</h1>
         <button
           type="button"
           className={styles.settingsButton}
@@ -101,15 +123,17 @@ export function Game({ puzzle }: GameProps) {
         {state.status === 'solved' ? (
           <div role="status" className={styles.solved}>
             <p className={styles.solvedText}>Solved!</p>
-            <button
-              type="button"
-              className={styles.again}
-              onClick={() => {
-                dispatch({ type: 'reset' });
-              }}
-            >
-              Play again
-            </button>
+            {solvedActions ?? (
+              <button
+                type="button"
+                className={styles.again}
+                onClick={() => {
+                  dispatch({ type: 'reset' });
+                }}
+              >
+                Play again
+              </button>
+            )}
           </div>
         ) : (
           <NumberPad

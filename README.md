@@ -118,6 +118,13 @@ npm run puzzles:generate -- --difficulty insane --count 20 --dry-run   # generat
 - A replay of a puzzle can be shown through `disguisePuzzle` (in `shared`), which relabels digits and rearranges the grid so it looks new while staying logically identical.
 - **Safety:** the script refuses to write when the target is the `production` Neon branch (or the branch cannot be identified) unless you pass `--confirm-production`. Rehearse on a branch first: `neon branches create --name rehearsal --parent production`, then point `DATABASE_URL` and `NEON_BRANCH` at it for the run.
 
+## Playing
+
+The app has two routes, `/` (home: pick Easy, Medium, Hard or Insane, replay the last game, or go to a puzzle by number) and `/play` (`?difficulty=hard`, optionally `&number=137` and `&seed=n`). Vercel rewrites every non-API path to `index.html` so direct links to `/play` work.
+
+- Puzzles finished on this device are remembered in IndexedDB (via `idb-keyval`, behind the `PlayedStore` interface in `frontend/src/played.ts`) and sent as `exclude` so new games do not repeat them. If a player has finished every puzzle of a level, repeats are served in disguise with a short notice.
+- A first play shows the puzzle as stored. Replaying a finished puzzle always goes through `disguisePuzzle` with a random seed kept in the URL, so reloading shows the same view.
+
 ## Conventions
 
 - Branches: `feature/<short-description>`; open a pull request into `main`.

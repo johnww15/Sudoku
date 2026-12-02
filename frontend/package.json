@@ -12,8 +12,11 @@
   },
   "dependencies": {
     "@sudoku/shared": "*",
+    "@tanstack/react-query": "^5.108.4",
+    "idb-keyval": "^6.3.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

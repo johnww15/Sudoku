@@ -30,6 +30,7 @@
   font-weight: 700;
 }
 
+.homeButton,
 .settingsButton {
   position: absolute;
   right: 0;
@@ -44,6 +45,12 @@
   cursor: pointer;
 }
 
+.homeButton {
+  right: auto;
+  left: 0;
+}
+
+.homeButton:focus-visible,
 .settingsButton:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -137,7 +144,8 @@
     width: auto;
   }
 
-  .title {
+  .title,
+  .homeButton {
     display: none;
   }
 
