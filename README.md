@@ -85,12 +85,22 @@ Run from the repository root.
 ├── frontend/   React + Vite app
 ├── backend/    Hono API source
 ├── api/        Vercel function stub (re-exports the bundled backend)
-├── shared/     Types and logic shared by frontend and backend
+├── shared/     Types and logic shared by frontend and backend (includes the solver and difficulty grader)
+├── scripts/    Command-line tools (puzzle grader)
 ├── docs/       Specification
 └── .github/    CI workflow and pull request template
 ```
 
 Workspace packages are imported by name, for example `import { APP_NAME } from '@sudoku/shared'`.
+
+## Puzzle engine
+
+`shared/src/engine` holds a solver and difficulty grader with no runtime dependencies. It runs in the browser and on the server.
+
+- **Solver:** `checkPuzzle`, `solve` and `countSolutions` use bitmask backtracking and report whether a puzzle is invalid, unsolvable, unique or has several solutions.
+- **Human solver:** `humanSolve` and `findNextStep` apply logic techniques cheapest first and record every step: naked and hidden singles, pairs and triples, pointing pairs, box/line reduction, X-Wing, XY-Wing and Swordfish. It never guesses.
+- **Grader:** `gradePuzzle` rates a unique puzzle Easy, Medium, Hard or Insane from the hardest technique it needs, with a weighted score as a tiebreaker. A puzzle the techniques cannot finish gets no difficulty. All tuning lives in `DIFFICULTY_THRESHOLDS` (`grader.ts`) and the per-technique `level` and `weight` (`human-solver.ts`).
+- **Try it:** `npm run grade -w scripts -- <81-character puzzle>` (use `0` or `.` for blanks) prints the solution count, difficulty, hardest technique, score and techniques used.
 
 ## Conventions
 
