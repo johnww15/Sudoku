@@ -1,8 +1,8 @@
 import { attachDatabasePool } from '@vercel/functions';
 import { handle } from 'hono/vercel';
-import { createApp } from '../src/app';
-import { getDatabase, getDatabasePool } from '../src/db';
-import { checkDatabase } from '../src/health';
+import { createApp } from './app';
+import { getDatabase, getDatabasePool } from './db';
+import { checkDatabase } from './health';
 
 attachDatabasePool(getDatabasePool());
 
