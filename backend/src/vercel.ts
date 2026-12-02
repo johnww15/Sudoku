@@ -4,9 +4,18 @@ import { createApp } from './app';
 import { getDatabase, getDatabasePool } from './db';
 import { checkDatabase } from './health';
 
-attachDatabasePool(getDatabasePool());
+let poolAttached = false;
 
-const app = createApp({ checkDatabase: () => checkDatabase(getDatabase()) });
+/** Connects on the first request, so a missing DATABASE_URL fails that request (503) instead of crashing the function at load. */
+function database() {
+  if (!poolAttached) {
+    attachDatabasePool(getDatabasePool());
+    poolAttached = true;
+  }
+  return getDatabase();
+}
+
+const app = createApp({ checkDatabase: () => checkDatabase(database()) });
 
 export const GET = handle(app);
 export const POST = handle(app);
