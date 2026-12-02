@@ -32,3 +32,8 @@ export function parsePuzzle(text: string): number[] {
   }
   return Array.from(text, (ch) => (ch === '.' ? 0 : Number(ch)));
 }
+
+/** Formats a grid as an 81-character puzzle string, writing empty cells as `0`. */
+export function formatPuzzle(cells: readonly number[]): string {
+  return cells.map((value) => String(value)).join('');
+}

@@ -9,7 +9,8 @@
   "workspaces": [
     "shared",
     "backend",
-    "frontend"
+    "frontend",
+    "scripts"
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,green \"npm run dev -w @sudoku/backend\" \"npm run dev -w @sudoku/frontend\"",
