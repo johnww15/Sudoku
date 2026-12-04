@@ -29,8 +29,6 @@ export interface GameState {
   status: 'playing' | 'solved';
   /** True while digits go in as pencil notes rather than values. */
   notesMode: boolean;
-  /** True once auto-fill notes was used in this game; undoing it does not clear the flag. */
-  usedAutoNotes: boolean;
   /** Undo stack, oldest first, capped at MAX_HISTORY. */
   past: readonly HistoryStep[];
   /** Redo stack, next redo last. Cleared by any new action. */
@@ -43,7 +41,6 @@ export type GameAction =
   | { type: 'enter'; digit: number; clearPeerNotes?: boolean }
   | { type: 'erase' }
   | { type: 'toggleNotesMode' }
-  | { type: 'autoNotes' }
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'reset' };
@@ -56,13 +53,10 @@ export function createGame(puzzle: string): GameState {
     selected: null,
     status: 'playing',
     notesMode: false,
-    usedAutoNotes: false,
     past: [],
     future: [],
   };
 }
-
-const ALL_NOTES = 0b111111111;
 
 function withStatus(state: GameState, cells: readonly Cell[]): GameState {
   const solved = isSolved(cells.map((c) => c.value));
@@ -127,15 +121,6 @@ function toggleNote(state: GameState, index: number, digit: number): GameState {
   );
 }
 
-function candidates(cells: readonly Cell[], index: number): number {
-  let notes = ALL_NOTES;
-  for (const peer of peersOf(index)) {
-    const value = cells[peer]?.value ?? 0;
-    if (value !== 0) notes &= ~(1 << (value - 1));
-  }
-  return notes;
-}
-
 export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'reset') return createGame(state.puzzle);
   if (state.status === 'solved') return state;
@@ -173,16 +158,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
     case 'toggleNotesMode':
       return { ...state, notesMode: !state.notesMode };
-    case 'autoNotes': {
-      const step = compact(
-        state.cells.map((cell, index) =>
-          cell.value === 0
-            ? change(state.cells, index, { notes: candidates(state.cells, index) })
-            : null,
-        ),
-      );
-      return step.length === 0 ? state : { ...commit(state, step), usedAutoNotes: true };
-    }
     case 'undo': {
       const step = state.past[state.past.length - 1];
       if (!step) return state;

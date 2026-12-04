@@ -135,6 +135,13 @@ export function Game({
       )}
 
       <div className={styles.boardArea} inert={loading} data-loading={loading || undefined}>
+        <p
+          className={styles.notesBanner}
+          aria-hidden={!state.notesMode}
+          data-visible={state.notesMode}
+        >
+          Notes on
+        </p>
         <Board
           cells={state.cells}
           selected={state.selected}
@@ -162,23 +169,6 @@ export function Game({
           </div>
         ) : (
           <>
-            <ActionBar
-              notesMode={state.notesMode}
-              canUndo={state.past.length > 0}
-              canRedo={state.future.length > 0}
-              onUndo={() => {
-                dispatch({ type: 'undo' });
-              }}
-              onRedo={() => {
-                dispatch({ type: 'redo' });
-              }}
-              onToggleNotes={() => {
-                dispatch({ type: 'toggleNotesMode' });
-              }}
-              onAutoNotes={() => {
-                dispatch({ type: 'autoNotes' });
-              }}
-            />
             <NumberPad
               remaining={remaining}
               activeDigit={activeDigit}
@@ -192,6 +182,20 @@ export function Game({
               }}
               onErase={() => {
                 dispatch({ type: 'erase' });
+              }}
+            />
+            <ActionBar
+              notesMode={state.notesMode}
+              canUndo={state.past.length > 0}
+              canRedo={state.future.length > 0}
+              onUndo={() => {
+                dispatch({ type: 'undo' });
+              }}
+              onRedo={() => {
+                dispatch({ type: 'redo' });
+              }}
+              onToggleNotes={() => {
+                dispatch({ type: 'toggleNotesMode' });
               }}
             />
           </>

@@ -204,29 +204,6 @@ describe('notes', () => {
   });
 });
 
-describe('auto-fill notes', () => {
-  const game = createGame(SAMPLE_PUZZLE.puzzle);
-
-  it('fills every empty cell with its valid candidates and sets the flag', () => {
-    const next = run(game, { type: 'autoNotes' });
-    expect(next.usedAutoNotes).toBe(true);
-    next.cells.forEach((cell, i) => {
-      if (cell.value !== 0) return expect(cell.notes).toBe(0);
-      expect(cell.notes & (1 << ((solution[i] ?? 1) - 1))).not.toBe(0);
-      for (const peer of peersOf(i)) {
-        const v = next.cells[peer]?.value ?? 0;
-        if (v) expect(cell.notes & (1 << (v - 1))).toBe(0);
-      }
-    });
-  });
-
-  it('is a single undoable step; the flag stays set', () => {
-    const undone = run(game, { type: 'autoNotes' }, { type: 'undo' });
-    expect(undone.cells).toEqual(game.cells);
-    expect(undone.usedAutoNotes).toBe(true);
-  });
-});
-
 describe('undo and redo', () => {
   const game = createGame(SAMPLE_PUZZLE.puzzle);
   const empties = givens.flatMap((v, i) => (v === 0 ? [i] : []));
@@ -300,7 +277,7 @@ describe('undo and redo', () => {
             : roll < 6
               ? { type: 'toggleNotesMode' }
               : roll < 7
-                ? { type: 'autoNotes' }
+                ? { type: rand(2) === 0 ? 'undo' : 'redo' }
                 : { type: 'select', index: empties[rand(empties.length)] ?? 0 };
       s = run(s, action);
       if (s.status === 'solved') break;
@@ -308,7 +285,7 @@ describe('undo and redo', () => {
     const final = s;
     while (s.past.length > 0) s = run(s, { type: 'undo' });
     expect(s.cells).toEqual(game.cells);
-    while (s.future.length > 0) s = run(s, { type: 'redo' });
+    for (let i = 0; i < final.past.length; i++) s = run(s, { type: 'redo' });
     expect(s.cells).toEqual(final.cells);
   });
 

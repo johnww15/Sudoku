@@ -7,7 +7,6 @@ interface ActionBarProps {
   onUndo: () => void;
   onRedo: () => void;
   onToggleNotes: () => void;
-  onAutoNotes: () => void;
 }
 
 export function ActionBar({
@@ -17,7 +16,6 @@ export function ActionBar({
   onUndo,
   onRedo,
   onToggleNotes,
-  onAutoNotes,
 }: ActionBarProps) {
   return (
     <div className={styles.bar} role="group" aria-label="Actions">
@@ -29,14 +27,15 @@ export function ActionBar({
       </button>
       <button
         type="button"
-        className={`${styles.button} ${notesMode ? styles.on : ''}`}
-        aria-pressed={notesMode}
+        role="switch"
+        aria-checked={notesMode}
+        className={styles.switchRow}
         onClick={onToggleNotes}
       >
-        Notes {notesMode ? 'on' : 'off'}
-      </button>
-      <button type="button" className={styles.button} onClick={onAutoNotes}>
-        Auto notes
+        <span>Notes</span>
+        <span className={styles.track} aria-hidden="true">
+          <span className={styles.thumb} />
+        </span>
       </button>
     </div>
   );
