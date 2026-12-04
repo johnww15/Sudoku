@@ -5,6 +5,9 @@ import styles from './Board.module.css';
 interface CellViewProps {
   index: number;
   value: number;
+  notes: number;
+  /** Digit to emphasise inside notes (the picked or selected digit), or null. */
+  focusDigit: number | null;
   given: boolean;
   selected: boolean;
   same: boolean;
@@ -14,9 +17,19 @@ interface CellViewProps {
   onSelect: (index: number) => void;
 }
 
+const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+function noteLabel(value: number, notes: number): string {
+  if (value !== 0 || notes === 0) return '';
+  const digits = DIGITS.filter((d) => notes & (1 << (d - 1)));
+  return `, notes ${digits.join(' ')}`;
+}
+
 export const CellView = memo(function CellView({
   index,
   value,
+  notes,
+  focusDigit,
   given,
   selected,
   same,
@@ -39,7 +52,7 @@ export const CellView = memo(function CellView({
     .join(' ');
   const label = `Row ${row + 1}, column ${col + 1}, ${value === 0 ? 'empty' : value}${
     given ? ', given' : ''
-  }${conflict ? ', conflict' : ''}`;
+  }${conflict ? ', conflict' : ''}${noteLabel(value, notes)}`;
 
   return (
     <button
@@ -56,7 +69,19 @@ export const CellView = memo(function CellView({
         onSelect(index);
       }}
     >
-      {value === 0 ? '' : value}
+      {value !== 0 ? (
+        value
+      ) : notes !== 0 ? (
+        <span className={styles.notes} aria-hidden="true">
+          {DIGITS.map((digit) => (
+            <span key={digit} className={digit === focusDigit ? styles.noteFocus : undefined}>
+              {notes & (1 << (digit - 1)) ? digit : ''}
+            </span>
+          ))}
+        </span>
+      ) : (
+        ''
+      )}
     </button>
   );
 });

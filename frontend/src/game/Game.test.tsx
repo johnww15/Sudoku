@@ -274,3 +274,88 @@ describe('settings', () => {
     expect(screen.queryByRole('group', { name: 'Settings' })).not.toBeInTheDocument();
   });
 });
+
+describe('notes and undo', () => {
+  // Row 1, column 3 is empty in the sample puzzle.
+  it('toggles notes mode with the button and the N key', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    const toggle = screen.getByRole('button', { name: /^Notes/ });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(window, { key: 'n' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('pencils a note instead of a digit in notes mode, and shows it in the cell label', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(screen.getByRole('button', { name: /^Notes/ }));
+    fireEvent.click(pad(4));
+    fireEvent.click(pad(6));
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty, notes 4 6');
+    fireEvent.click(pad(4));
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty, notes 6');
+  });
+
+  it('clears matching peer notes when a digit is placed, unless the setting is off', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    fireEvent.click(cell(1, 4));
+    fireEvent.keyDown(window, { key: 'n' });
+    fireEvent.click(pad(4));
+    fireEvent.keyDown(window, { key: 'n' });
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(pad(4));
+    expect(cell(1, 4)).toHaveAccessibleName('Row 1, column 4, empty');
+  });
+
+  it('keeps peer notes when the setting is off', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    openSettings();
+    fireEvent.click(screen.getByRole('checkbox', { name: /clear matching notes/i }));
+    fireEvent.click(cell(1, 4));
+    fireEvent.keyDown(window, { key: 'n' });
+    fireEvent.click(pad(4));
+    fireEvent.keyDown(window, { key: 'n' });
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(pad(4));
+    expect(cell(1, 4)).toHaveAccessibleName('Row 1, column 4, empty, notes 4');
+  });
+
+  it('disables undo and redo until there is something to undo or redo', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    const redo = screen.getByRole('button', { name: 'Redo' });
+    expect(undo).toBeDisabled();
+    expect(redo).toBeDisabled();
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(pad(4));
+    expect(undo).toBeEnabled();
+    fireEvent.click(undo);
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty');
+    expect(undo).toBeDisabled();
+    expect(redo).toBeEnabled();
+    fireEvent.click(redo);
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
+  });
+
+  it('undoes and redoes with keyboard shortcuts', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(pad(4));
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty');
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, shiftKey: true });
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
+    fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
+  });
+
+  it('auto-fills notes and undoes them', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Auto notes' }));
+    expect(cell(1, 3).getAttribute('aria-label')).toMatch(/empty, notes \d/);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty');
+  });
+});

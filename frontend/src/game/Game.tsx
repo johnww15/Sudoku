@@ -2,9 +2,10 @@ import { APP_NAME, createGame, gameReducer, getHighlights, remainingByDigit } fr
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useSettings } from '../settings/useSettings';
+import { ActionBar } from './ActionBar';
 import { Board } from './Board';
 import styles from './Game.module.css';
-import { actionForKey } from './keys';
+import { actionForKey, actionForShortcut } from './keys';
 import { NumberPad } from './NumberPad';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -49,6 +50,9 @@ export function Game({
   }, [solved]);
 
   const activeDigit = settings.digitFirst ? pickedDigit : null;
+  const clearPeers = settings.clearPeerNotes;
+  const selectedValue = state.selected === null ? 0 : (state.cells[state.selected]?.value ?? 0);
+  const focusDigit = activeDigit ?? (selectedValue === 0 ? null : selectedValue);
 
   const highlights = useMemo(() => {
     const all = getHighlights(state.cells, state.selected, activeDigit);
@@ -70,15 +74,20 @@ export function Game({
   const onCellSelect = useCallback(
     (index: number) => {
       dispatch({ type: 'select', index });
-      if (activeDigit !== null) dispatch({ type: 'enter', digit: activeDigit });
+      if (activeDigit !== null) {
+        dispatch({ type: 'enter', digit: activeDigit, clearPeerNotes: clearPeers });
+      }
     },
-    [activeDigit],
+    [activeDigit, clearPeers],
   );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (loading || event.ctrlKey || event.metaKey || event.altKey) return;
-      const action = actionForKey(event.key);
+      if (loading) return;
+      const action =
+        event.ctrlKey || event.metaKey || event.altKey
+          ? actionForShortcut(event)
+          : actionForKey(event.key);
       if (!action) return;
       event.preventDefault();
       dispatch(action);
@@ -129,6 +138,7 @@ export function Game({
         <Board
           cells={state.cells}
           selected={state.selected}
+          focusDigit={focusDigit}
           highlights={highlights}
           onSelect={onCellSelect}
         />
@@ -151,21 +161,40 @@ export function Game({
             )}
           </div>
         ) : (
-          <NumberPad
-            remaining={remaining}
-            activeDigit={activeDigit}
-            digitFirst={settings.digitFirst}
-            onDigit={(digit) => {
-              if (settings.digitFirst) {
-                setPickedDigit((current) => (current === digit ? null : digit));
-              } else {
-                dispatch({ type: 'enter', digit });
-              }
-            }}
-            onErase={() => {
-              dispatch({ type: 'erase' });
-            }}
-          />
+          <>
+            <ActionBar
+              notesMode={state.notesMode}
+              canUndo={state.past.length > 0}
+              canRedo={state.future.length > 0}
+              onUndo={() => {
+                dispatch({ type: 'undo' });
+              }}
+              onRedo={() => {
+                dispatch({ type: 'redo' });
+              }}
+              onToggleNotes={() => {
+                dispatch({ type: 'toggleNotesMode' });
+              }}
+              onAutoNotes={() => {
+                dispatch({ type: 'autoNotes' });
+              }}
+            />
+            <NumberPad
+              remaining={remaining}
+              activeDigit={activeDigit}
+              digitFirst={settings.digitFirst}
+              onDigit={(digit) => {
+                if (settings.digitFirst) {
+                  setPickedDigit((current) => (current === digit ? null : digit));
+                } else {
+                  dispatch({ type: 'enter', digit, clearPeerNotes: clearPeers });
+                }
+              }}
+              onErase={() => {
+                dispatch({ type: 'erase' });
+              }}
+            />
+          </>
         )}
       </section>
     </main>

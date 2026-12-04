@@ -1,5 +1,5 @@
 .game {
-  --pad-height: 8rem;
+  --pad-height: 11.5rem;
   --chrome-height: calc(var(--pad-height) + 6rem);
 
   position: relative;

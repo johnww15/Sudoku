@@ -1,4 +1,5 @@
 import { BOARD_SIZE, CELL_COUNT, cellIndex, colOf, parsePuzzle, rowOf } from './board';
+import { peersOf } from './highlights';
 import { isSolved } from './rules';
 
 /** `notes` is a bitmask: bit (digit - 1) is set when that digit is pencilled in. */
@@ -8,31 +9,131 @@ export interface Cell {
   notes: number;
 }
 
+/** One cell's change within an undoable step: its value and notes before and after. */
+export interface CellChange {
+  index: number;
+  before: { value: number; notes: number };
+  after: { value: number; notes: number };
+}
+
+/** One undoable step: a patch of cell changes, never a snapshot of the whole board. */
+export type HistoryStep = readonly CellChange[];
+
+/** Most steps kept for undo. Older steps are dropped first; redo is unaffected by the cap. */
+export const MAX_HISTORY = 500;
+
 export interface GameState {
   puzzle: string;
   cells: readonly Cell[];
   selected: number | null;
   status: 'playing' | 'solved';
+  /** True while digits go in as pencil notes rather than values. */
+  notesMode: boolean;
+  /** True once auto-fill notes was used in this game; undoing it does not clear the flag. */
+  usedAutoNotes: boolean;
+  /** Undo stack, oldest first, capped at MAX_HISTORY. */
+  past: readonly HistoryStep[];
+  /** Redo stack, next redo last. Cleared by any new action. */
+  future: readonly HistoryStep[];
 }
 
 export type GameAction =
   | { type: 'select'; index: number | null }
   | { type: 'move'; dRow: number; dCol: number }
-  | { type: 'enter'; digit: number }
+  | { type: 'enter'; digit: number; clearPeerNotes?: boolean }
   | { type: 'erase' }
+  | { type: 'toggleNotesMode' }
+  | { type: 'autoNotes' }
+  | { type: 'undo' }
+  | { type: 'redo' }
   | { type: 'reset' };
 
 export function createGame(puzzle: string): GameState {
   const cells = parsePuzzle(puzzle).map((value): Cell => ({ value, given: value !== 0, notes: 0 }));
-  return { puzzle, cells, selected: null, status: 'playing' };
+  return {
+    puzzle,
+    cells,
+    selected: null,
+    status: 'playing',
+    notesMode: false,
+    usedAutoNotes: false,
+    past: [],
+    future: [],
+  };
 }
 
-function setValue(state: GameState, index: number, value: number): GameState {
-  const cell = state.cells[index];
-  if (!cell || cell.given || cell.value === value) return state;
-  const cells = state.cells.map((c, i) => (i === index ? { ...c, value, notes: 0 } : c));
+const ALL_NOTES = 0b111111111;
+
+function withStatus(state: GameState, cells: readonly Cell[]): GameState {
   const solved = isSolved(cells.map((c) => c.value));
   return { ...state, cells, status: solved ? 'solved' : 'playing' };
+}
+
+/** Commits a step: applies it, pushes it on the undo stack and clears redo. Empty steps are no-ops. */
+function commit(state: GameState, step: HistoryStep): GameState {
+  if (step.length === 0) return state;
+  const cells = state.cells.slice();
+  for (const { index, after } of step) {
+    const cell = cells[index];
+    if (cell) cells[index] = { ...cell, ...after };
+  }
+  const past = [...state.past, step];
+  if (past.length > MAX_HISTORY) past.splice(0, past.length - MAX_HISTORY);
+  return withStatus({ ...state, past, future: [] }, cells);
+}
+
+function replay(state: GameState, step: HistoryStep, side: 'before' | 'after'): GameState {
+  const cells = state.cells.slice();
+  for (const change of step) {
+    const cell = cells[change.index];
+    if (cell) cells[change.index] = { ...cell, ...change[side] };
+  }
+  return withStatus({ ...state, selected: step[0]?.index ?? state.selected }, cells);
+}
+
+function change(cells: readonly Cell[], index: number, after: Partial<Cell>): CellChange | null {
+  const cell = cells[index];
+  if (!cell || cell.given) return null;
+  const next = { value: after.value ?? cell.value, notes: after.notes ?? cell.notes };
+  if (next.value === cell.value && next.notes === cell.notes) return null;
+  return { index, before: { value: cell.value, notes: cell.notes }, after: next };
+}
+
+function compact(changes: readonly (CellChange | null)[]): CellChange[] {
+  return changes.filter((c): c is CellChange => c !== null);
+}
+
+function setValue(state: GameState, index: number, value: number, clearPeers: boolean): GameState {
+  const own = change(state.cells, index, { value, notes: 0 });
+  if (!own || state.cells[index]?.value === value) return state;
+  const peers =
+    clearPeers && value !== 0
+      ? peersOf(index).map((peer) => {
+          const notes = state.cells[peer]?.notes ?? 0;
+          return notes & (1 << (value - 1))
+            ? change(state.cells, peer, { notes: notes & ~(1 << (value - 1)) })
+            : null;
+        })
+      : [];
+  return commit(state, compact([own, ...peers]));
+}
+
+function toggleNote(state: GameState, index: number, digit: number): GameState {
+  const cell = state.cells[index];
+  if (!cell || cell.given || cell.value !== 0) return state;
+  return commit(
+    state,
+    compact([change(state.cells, index, { notes: cell.notes ^ (1 << (digit - 1)) })]),
+  );
+}
+
+function candidates(cells: readonly Cell[], index: number): number {
+  let notes = ALL_NOTES;
+  for (const peer of peersOf(index)) {
+    const value = cells[peer]?.value ?? 0;
+    if (value !== 0) notes &= ~(1 << (value - 1));
+  }
+  return notes;
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -59,9 +160,46 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.selected === null || !Number.isInteger(digit) || digit < 1 || digit > 9) {
         return state;
       }
-      return setValue(state, state.selected, digit);
+      if (state.notesMode) return toggleNote(state, state.selected, digit);
+      return setValue(state, state.selected, digit, action.clearPeerNotes ?? true);
     }
-    case 'erase':
-      return state.selected === null ? state : setValue(state, state.selected, 0);
+    case 'erase': {
+      if (state.selected === null) return state;
+      const cell = state.cells[state.selected];
+      if (cell && cell.value === 0) {
+        return commit(state, compact([change(state.cells, state.selected, { notes: 0 })]));
+      }
+      return setValue(state, state.selected, 0, false);
+    }
+    case 'toggleNotesMode':
+      return { ...state, notesMode: !state.notesMode };
+    case 'autoNotes': {
+      const step = compact(
+        state.cells.map((cell, index) =>
+          cell.value === 0
+            ? change(state.cells, index, { notes: candidates(state.cells, index) })
+            : null,
+        ),
+      );
+      return step.length === 0 ? state : { ...commit(state, step), usedAutoNotes: true };
+    }
+    case 'undo': {
+      const step = state.past[state.past.length - 1];
+      if (!step) return state;
+      return {
+        ...replay(state, step, 'before'),
+        past: state.past.slice(0, -1),
+        future: [...state.future, step],
+      };
+    }
+    case 'redo': {
+      const step = state.future[state.future.length - 1];
+      if (!step) return state;
+      return {
+        ...replay(state, step, 'after'),
+        past: [...state.past, step],
+        future: state.future.slice(0, -1),
+      };
+    }
   }
 }

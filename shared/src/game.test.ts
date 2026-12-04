@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parsePuzzle } from './board';
 import { SAMPLE_PUZZLE } from './fixtures/sample-puzzle';
-import { createGame, gameReducer } from './game';
+import { MAX_HISTORY, createGame, gameReducer } from './game';
+import { peersOf } from './highlights';
 import type { GameAction, GameState } from './game';
 
 const givens = parsePuzzle(SAMPLE_PUZZLE.puzzle);
@@ -142,5 +143,178 @@ describe('solving', () => {
     const fresh = run(solved, { type: 'reset' });
     expect(fresh.status).toBe('playing');
     expect(fresh.cells.map((c) => c.value)).toEqual(givens);
+  });
+});
+
+describe('notes', () => {
+  const game = createGame(SAMPLE_PUZZLE.puzzle);
+  const selected = run(game, { type: 'select', index: firstEmpty }, { type: 'toggleNotesMode' });
+  const bit = (digit: number) => 1 << (digit - 1);
+
+  it('toggles notes mode without touching history', () => {
+    expect(selected.notesMode).toBe(true);
+    expect(selected.past).toHaveLength(0);
+  });
+
+  it('adds and removes a note on an empty cell, leaving the value alone', () => {
+    const noted = run(selected, { type: 'enter', digit: 3 }, { type: 'enter', digit: 5 });
+    expect(noted.cells[firstEmpty]?.notes).toBe(bit(3) | bit(5));
+    expect(noted.cells[firstEmpty]?.value).toBe(0);
+    const removed = run(noted, { type: 'enter', digit: 3 });
+    expect(removed.cells[firstEmpty]?.notes).toBe(bit(5));
+  });
+
+  it('ignores note entry on givens and filled cells', () => {
+    const onGiven = run(
+      selected,
+      { type: 'select', index: firstGiven },
+      { type: 'enter', digit: 2 },
+    );
+    expect(onGiven.past).toHaveLength(0);
+    const filled = run(
+      game,
+      { type: 'select', index: firstEmpty },
+      { type: 'enter', digit: 4 },
+      { type: 'toggleNotesMode' },
+    );
+    const after = run(filled, { type: 'enter', digit: 2 });
+    expect(after.cells[firstEmpty]?.notes).toBe(0);
+  });
+
+  it('erase clears notes on an empty cell', () => {
+    const noted = run(selected, { type: 'enter', digit: 3 }, { type: 'erase' });
+    expect(noted.cells[firstEmpty]?.notes).toBe(0);
+  });
+
+  it('clears the digit from peer notes when placed, and can be switched off', () => {
+    const peer = peersOf(firstEmpty).find((p) => givens[p] === 0) ?? -1;
+    const prepared = run(
+      game,
+      { type: 'select', index: peer },
+      { type: 'toggleNotesMode' },
+      { type: 'enter', digit: 4 },
+      { type: 'toggleNotesMode' },
+      { type: 'select', index: firstEmpty },
+    );
+    expect(prepared.cells[peer]?.notes).toBe(bit(4));
+    const cleared = run(prepared, { type: 'enter', digit: 4 });
+    expect(cleared.cells[peer]?.notes).toBe(0);
+    const kept = run(prepared, { type: 'enter', digit: 4, clearPeerNotes: false });
+    expect(kept.cells[peer]?.notes).toBe(bit(4));
+  });
+});
+
+describe('auto-fill notes', () => {
+  const game = createGame(SAMPLE_PUZZLE.puzzle);
+
+  it('fills every empty cell with its valid candidates and sets the flag', () => {
+    const next = run(game, { type: 'autoNotes' });
+    expect(next.usedAutoNotes).toBe(true);
+    next.cells.forEach((cell, i) => {
+      if (cell.value !== 0) return expect(cell.notes).toBe(0);
+      expect(cell.notes & (1 << ((solution[i] ?? 1) - 1))).not.toBe(0);
+      for (const peer of peersOf(i)) {
+        const v = next.cells[peer]?.value ?? 0;
+        if (v) expect(cell.notes & (1 << (v - 1))).toBe(0);
+      }
+    });
+  });
+
+  it('is a single undoable step; the flag stays set', () => {
+    const undone = run(game, { type: 'autoNotes' }, { type: 'undo' });
+    expect(undone.cells).toEqual(game.cells);
+    expect(undone.usedAutoNotes).toBe(true);
+  });
+});
+
+describe('undo and redo', () => {
+  const game = createGame(SAMPLE_PUZZLE.puzzle);
+  const empties = givens.flatMap((v, i) => (v === 0 ? [i] : []));
+
+  it('restores exact board and notes, including peer-note auto-clean', () => {
+    const peer = peersOf(firstEmpty).find((p) => givens[p] === 0) ?? -1;
+    const before = run(
+      game,
+      { type: 'select', index: peer },
+      { type: 'toggleNotesMode' },
+      { type: 'enter', digit: 4 },
+      { type: 'toggleNotesMode' },
+      { type: 'select', index: firstEmpty },
+    );
+    const placed = run(before, { type: 'enter', digit: 4 });
+    expect(placed.cells[peer]?.notes).toBe(0);
+    const undone = run(placed, { type: 'undo' });
+    expect(undone.cells).toEqual(before.cells);
+    const redone = run(undone, { type: 'redo' });
+    expect(redone.cells).toEqual(placed.cells);
+  });
+
+  it('clears redo when a new action follows an undo', () => {
+    const s = run(
+      game,
+      { type: 'select', index: firstEmpty },
+      { type: 'enter', digit: 4 },
+      { type: 'undo' },
+    );
+    expect(s.future).toHaveLength(1);
+    expect(run(s, { type: 'enter', digit: 6 }).future).toHaveLength(0);
+  });
+
+  it('is a no-op with nothing to undo or redo', () => {
+    expect(run(game, { type: 'undo' })).toBe(game);
+    expect(run(game, { type: 'redo' })).toBe(game);
+  });
+
+  it('does not record selection, movement or no-op actions', () => {
+    const s = run(
+      game,
+      { type: 'select', index: firstEmpty },
+      { type: 'move', dRow: 1, dCol: 0 },
+      { type: 'erase' },
+    );
+    expect(s.past).toHaveLength(0);
+  });
+
+  it('undoing a solving move returns to playing', () => {
+    let s = game;
+    for (const i of empties)
+      s = run(s, { type: 'select', index: i }, { type: 'enter', digit: solution[i] ?? 0 });
+    expect(s.status).toBe('solved');
+    expect(run(s, { type: 'undo' })).toBe(s);
+  });
+
+  it('undoing every action of a long mixed sequence returns the initial board', () => {
+    let seed = 12345;
+    const rand = (n: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed % n;
+    };
+    let s = game;
+    for (let i = 0; i < 400; i++) {
+      const roll = rand(10);
+      const action: GameAction =
+        roll < 4
+          ? { type: 'enter', digit: 1 + rand(9) }
+          : roll < 5
+            ? { type: 'erase' }
+            : roll < 6
+              ? { type: 'toggleNotesMode' }
+              : roll < 7
+                ? { type: 'autoNotes' }
+                : { type: 'select', index: empties[rand(empties.length)] ?? 0 };
+      s = run(s, action);
+      if (s.status === 'solved') break;
+    }
+    const final = s;
+    while (s.past.length > 0) s = run(s, { type: 'undo' });
+    expect(s.cells).toEqual(game.cells);
+    while (s.future.length > 0) s = run(s, { type: 'redo' });
+    expect(s.cells).toEqual(final.cells);
+  });
+
+  it('caps the undo history', () => {
+    let s = run(game, { type: 'select', index: firstEmpty });
+    for (let i = 0; i < MAX_HISTORY + 20; i++) s = run(s, { type: 'enter', digit: 1 + (i % 2) });
+    expect(s.past.length).toBe(MAX_HISTORY);
   });
 });
