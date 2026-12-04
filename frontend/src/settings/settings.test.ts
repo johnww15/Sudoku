@@ -19,7 +19,12 @@ describe('settings storage', () => {
 
   it('round-trips saved settings', () => {
     const storage = fakeStorage();
-    const custom = { peerHighlight: false, conflictHighlight: false, digitFirst: true };
+    const custom = {
+      peerHighlight: false,
+      conflictHighlight: false,
+      digitFirst: true,
+      clearPeerNotes: false,
+    };
     saveSettings(storage, custom);
     expect(loadSettings(storage)).toEqual(custom);
   });
@@ -42,6 +47,7 @@ describe('settings storage', () => {
       peerHighlight: false,
       conflictHighlight: DEFAULT_SETTINGS.conflictHighlight,
       digitFirst: true,
+      clearPeerNotes: DEFAULT_SETTINGS.clearPeerNotes,
     });
   });
 

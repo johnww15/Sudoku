@@ -52,6 +52,16 @@ export function SettingsPanel({ id, settings, onChange, onClose }: SettingsPanel
         />
         <span>Digit-first input (pick a number, then tap cells)</span>
       </label>
+      <label className={styles.option}>
+        <input
+          type="checkbox"
+          checked={settings.clearPeerNotes}
+          onChange={(event) => {
+            onChange({ clearPeerNotes: event.target.checked });
+          }}
+        />
+        <span>Clear matching notes when placing a digit</span>
+      </label>
     </div>
   );
 }

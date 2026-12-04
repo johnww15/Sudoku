@@ -2,12 +2,14 @@ export interface Settings {
   peerHighlight: boolean;
   conflictHighlight: boolean;
   digitFirst: boolean;
+  clearPeerNotes: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   peerHighlight: true,
   conflictHighlight: true,
   digitFirst: false,
+  clearPeerNotes: true,
 };
 
 export const SETTINGS_STORAGE_KEY = 'sudoku.settings';
@@ -33,6 +35,7 @@ export function loadSettings(storage: Pick<Storage, 'getItem'>): Settings {
       peerHighlight: readBoolean(saved, 'peerHighlight'),
       conflictHighlight: readBoolean(saved, 'conflictHighlight'),
       digitFirst: readBoolean(saved, 'digitFirst'),
+      clearPeerNotes: readBoolean(saved, 'clearPeerNotes'),
     };
   } catch {
     return DEFAULT_SETTINGS;

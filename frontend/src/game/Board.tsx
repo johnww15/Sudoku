@@ -5,11 +5,12 @@ import { CellView } from './CellView';
 interface BoardProps {
   cells: readonly Cell[];
   selected: number | null;
+  focusDigit: number | null;
   highlights: Highlights;
   onSelect: (index: number) => void;
 }
 
-export function Board({ cells, selected, highlights, onSelect }: BoardProps) {
+export function Board({ cells, selected, focusDigit, highlights, onSelect }: BoardProps) {
   const tabStop = selected ?? 0;
 
   return (
@@ -19,6 +20,8 @@ export function Board({ cells, selected, highlights, onSelect }: BoardProps) {
           key={index}
           index={index}
           value={cell.value}
+          notes={cell.notes}
+          focusDigit={focusDigit}
           given={cell.given}
           selected={index === selected}
           same={highlights.sameDigit.has(index)}
