@@ -353,3 +353,36 @@ describe('notes and undo', () => {
     expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
   });
 });
+
+describe('tapping the selected cell again', () => {
+  it('clears the selection and every highlight', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    fireEvent.click(cell(1, 1));
+    expect(flagged('selected')).toBe(1);
+    expect(flagged('peer')).toBeGreaterThan(0);
+    expect(flagged('same')).toBeGreaterThan(0);
+    fireEvent.click(cell(1, 1));
+    expect(flagged('selected')).toBe(0);
+    expect(flagged('peer')).toBe(0);
+    expect(flagged('same')).toBe(0);
+  });
+
+  it('selects again on the next tap', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    fireEvent.click(cell(1, 1));
+    fireEvent.click(cell(1, 1));
+    fireEvent.click(cell(1, 1));
+    expect(flagged('selected')).toBe(1);
+  });
+
+  it('still places the picked digit in digit-first mode', () => {
+    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
+    openSettings();
+    fireEvent.click(screen.getByRole('checkbox', { name: /digit-first/i }));
+    fireEvent.click(pad(4));
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(cell(1, 3));
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
+    expect(flagged('selected')).toBe(1);
+  });
+});

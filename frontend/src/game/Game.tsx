@@ -49,6 +49,7 @@ export function Game({
     if (solved) onSolvedRef.current?.();
   }, [solved]);
 
+  const selected = state.selected;
   const activeDigit = settings.digitFirst ? pickedDigit : null;
   const clearPeers = settings.clearPeerNotes;
   const selectedValue = state.selected === null ? 0 : (state.cells[state.selected]?.value ?? 0);
@@ -73,12 +74,18 @@ export function Game({
 
   const onCellSelect = useCallback(
     (index: number) => {
+      // Tapping the selected cell again clears the selection, and the highlights with it.
+      // With a digit picked (digit-first), a tap places that digit instead.
+      if (index === selected && activeDigit === null) {
+        dispatch({ type: 'select', index: null });
+        return;
+      }
       dispatch({ type: 'select', index });
       if (activeDigit !== null) {
         dispatch({ type: 'enter', digit: activeDigit, clearPeerNotes: clearPeers });
       }
     },
-    [activeDigit, clearPeers],
+    [selected, activeDigit, clearPeers],
   );
 
   useEffect(() => {
