@@ -8,6 +8,8 @@ import { ApiStatus } from './ApiStatus';
 import styles from './Home.module.css';
 import { LEVEL_INFO, randomSeed } from './levels';
 import { usePlayedStore } from './played';
+import { useGameStore } from './saved';
+import type { SavedGame } from './saved';
 
 export const PLAYED_QUERY_KEY = ['played'] as const;
 
@@ -21,6 +23,7 @@ export function playPath(difficulty: Difficulty, number?: number, seed?: number)
 export function Home() {
   const navigate = useNavigate();
   const store = usePlayedStore();
+  const gameStore = useGameStore();
   const played = useQuery({ queryKey: PLAYED_QUERY_KEY, queryFn: () => store.list() });
   const last = played.data?.at(-1);
 
@@ -29,13 +32,21 @@ export function Home() {
   const number = Number(goNumber);
   const numberValid = Number.isInteger(number) && number >= 1;
 
+  // Starting a game while one is in progress asks first, so a tap never throws progress away.
+  const [conflict, setConflict] = useState<{ path: string; saved: SavedGame } | null>(null);
+  const start = async (path: string) => {
+    const saved = await gameStore.load();
+    if (saved) setConflict({ path, saved });
+    else void navigate(path);
+  };
+
   const onGo = (event: FormEvent) => {
     event.preventDefault();
     if (!numberValid) return;
     const seen = played.data?.some(
       (entry) => entry.difficulty === goDifficulty && entry.number === number,
     );
-    void navigate(playPath(goDifficulty, number, seen ? randomSeed() : undefined));
+    void start(playPath(goDifficulty, number, seen ? randomSeed() : undefined));
   };
 
   return (
@@ -43,13 +54,57 @@ export function Home() {
       <h1 className={styles.title}>Sudoku</h1>
       <p className={styles.lead}>Choose a difficulty</p>
 
+      {conflict && (
+        <div
+          className={styles.conflict}
+          role="alertdialog"
+          aria-labelledby="conflict-title"
+          aria-describedby="conflict-text"
+        >
+          <h2 id="conflict-title" className={styles.conflictTitle}>
+            Game in progress
+          </h2>
+          <p id="conflict-text" className={styles.conflictText}>
+            {LEVEL_INFO[conflict.saved.difficulty].label} #{conflict.saved.number} is unfinished.
+            Starting a new game will discard it.
+          </p>
+          <div className={styles.conflictActions}>
+            <button
+              type="button"
+              className={styles.conflictPrimary}
+              onClick={() => void navigate(playPath(conflict.saved.difficulty))}
+            >
+              Resume it
+            </button>
+            <button
+              type="button"
+              className={styles.conflictSecondary}
+              onClick={() => {
+                void gameStore.clear().then(() => navigate(conflict.path));
+              }}
+            >
+              Start new game
+            </button>
+            <button
+              type="button"
+              className={styles.conflictSecondary}
+              onClick={() => {
+                setConflict(null);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       <ul className={styles.levels}>
         {DIFFICULTY_ORDER.map((level) => (
           <li key={level}>
             <button
               type="button"
               className={styles.level}
-              onClick={() => void navigate(playPath(level))}
+              onClick={() => void start(playPath(level))}
             >
               <span className={styles.levelName}>{LEVEL_INFO[level].label}</span>
               <span className={styles.levelBlurb}>{LEVEL_INFO[level].blurb}</span>
@@ -62,7 +117,7 @@ export function Home() {
         <button
           type="button"
           className={styles.secondary}
-          onClick={() => void navigate(playPath(last.difficulty, last.number, randomSeed()))}
+          onClick={() => void start(playPath(last.difficulty, last.number, randomSeed()))}
         >
           Play again: {LEVEL_INFO[last.difficulty].label} #{last.number}
         </button>

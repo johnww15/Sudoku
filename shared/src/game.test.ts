@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePuzzle } from './board';
 import { SAMPLE_PUZZLE } from './fixtures/sample-puzzle';
-import { MAX_HISTORY, createGame, gameReducer } from './game';
+import { MAX_HISTORY, createGame, gameReducer, restoreGame } from './game';
 import { peersOf } from './highlights';
 import type { GameAction, GameState } from './game';
 
@@ -293,5 +293,48 @@ describe('undo and redo', () => {
     let s = run(game, { type: 'select', index: firstEmpty });
     for (let i = 0; i < MAX_HISTORY + 20; i++) s = run(s, { type: 'enter', digit: 1 + (i % 2) });
     expect(s.past.length).toBe(MAX_HISTORY);
+  });
+});
+
+describe('restoreGame', () => {
+  const played = run(
+    createGame(SAMPLE_PUZZLE.puzzle),
+    { type: 'select', index: firstEmpty },
+    { type: 'toggleNotesMode' },
+    { type: 'enter', digit: 3 },
+    { type: 'toggleNotesMode' },
+    { type: 'enter', digit: 4 },
+    { type: 'undo' },
+  );
+  const stored = (): unknown => JSON.parse(JSON.stringify(played));
+
+  it('round-trips a game through JSON, including history', () => {
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, stored())).toEqual(played);
+  });
+
+  it('rejects data that is malformed or belongs to another puzzle', () => {
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, null)).toBeNull();
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, 'x')).toBeNull();
+    expect(restoreGame('1'.repeat(81), stored())).toBeNull();
+    const bad = stored() as Record<string, unknown>;
+    bad.cells = (bad.cells as unknown[]).slice(1);
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, bad)).toBeNull();
+    const badNotes = stored() as { cells: { notes: number }[] };
+    badNotes.cells[firstEmpty]!.notes = 5000;
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, badNotes)).toBeNull();
+    const badHistory = stored() as { past: unknown[] };
+    badHistory.past = [[{ index: 99 }]];
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, badHistory)).toBeNull();
+  });
+
+  it('rejects tampered givens and solved boards', () => {
+    const tampered = stored() as { cells: { value: number }[] };
+    tampered.cells[firstGiven]!.value = 9;
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, tampered)).toBeNull();
+    const solvedState = {
+      ...played,
+      cells: solution.map((value, i) => ({ value, given: givens[i] !== 0, notes: 0 })),
+    };
+    expect(restoreGame(SAMPLE_PUZZLE.puzzle, JSON.parse(JSON.stringify(solvedState)))).toBeNull();
   });
 });

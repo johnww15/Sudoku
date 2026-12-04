@@ -118,3 +118,52 @@
   opacity: 0.5;
   cursor: default;
 }
+
+.conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 1rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.75rem;
+  background: var(--key-bg);
+}
+
+.conflictTitle {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.conflictText {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.conflictActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.conflictPrimary {
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.conflictSecondary {
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--cell-bg);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
