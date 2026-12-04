@@ -1,6 +1,6 @@
 .game {
   --pad-height: 11.5rem;
-  --chrome-height: calc(var(--pad-height) + 6rem);
+  --chrome-height: calc(var(--pad-height) + 7.5rem);
 
   position: relative;
   display: flex;
@@ -61,9 +61,24 @@
 
   display: flex;
   flex: 1;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.25rem;
   width: 100%;
+}
+
+.notesBanner {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  color: var(--accent);
+  visibility: hidden;
+}
+
+.notesBanner[data-visible='true'] {
+  visibility: visible;
 }
 
 .controls {

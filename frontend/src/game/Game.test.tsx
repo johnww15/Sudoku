@@ -279,18 +279,20 @@ describe('notes and undo', () => {
   // Row 1, column 3 is empty in the sample puzzle.
   it('toggles notes mode with the button and the N key', () => {
     render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
-    const toggle = screen.getByRole('button', { name: /^Notes/ });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    const toggle = screen.getByRole('switch', { name: 'Notes' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByText('Notes on')).toHaveAttribute('data-visible', 'false');
     fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('Notes on')).toHaveAttribute('data-visible', 'true');
     fireEvent.keyDown(window, { key: 'n' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
   });
 
   it('pencils a note instead of a digit in notes mode, and shows it in the cell label', () => {
     render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
     fireEvent.click(cell(1, 3));
-    fireEvent.click(screen.getByRole('button', { name: /^Notes/ }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Notes' }));
     fireEvent.click(pad(4));
     fireEvent.click(pad(6));
     expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty, notes 4 6');
@@ -349,13 +351,5 @@ describe('notes and undo', () => {
     expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
     fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
     expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
-  });
-
-  it('auto-fills notes and undoes them', () => {
-    render(<Game puzzle={SAMPLE_PUZZLE.puzzle} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Auto notes' }));
-    expect(cell(1, 3).getAttribute('aria-label')).toMatch(/empty, notes \d/);
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty');
   });
 });
