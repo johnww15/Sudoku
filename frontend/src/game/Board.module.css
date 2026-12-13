@@ -1,7 +1,10 @@
 .board {
   container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  /* Explicit equal rows and columns. Without grid-template-rows the rows are implicit `auto` tracks
+     sized from their content, so rows holding notes or thicker box borders came out taller. */
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(9, minmax(0, 1fr));
   aspect-ratio: 1;
   width: min(100%, var(--board-size, 100%));
   border: 2px solid var(--line-strong);
