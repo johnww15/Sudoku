@@ -1,4 +1,5 @@
 import { APP_NAME, createGame, gameReducer, getHighlights, remainingByDigit } from '@sudoku/shared';
+import type { GameState } from '@sudoku/shared';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useSettings } from '../settings/useSettings';
@@ -17,6 +18,10 @@ interface GameProps {
   caption?: string;
   /** Shows the empty board while a puzzle is being fetched: same layout, nothing to tap. */
   loading?: boolean;
+  /** Resume from this state instead of starting `puzzle` afresh. */
+  initialState?: GameState;
+  /** Called with the new state after every change, and once on mount. */
+  onStateChange?: (state: GameState) => void;
   onHome?: () => void;
   /** Called once when the board becomes solved. */
   onSolved?: () => void;
@@ -31,11 +36,17 @@ export function Game({
   heading = APP_NAME,
   caption,
   loading = false,
+  initialState,
+  onStateChange,
   onHome,
   onSolved,
   solvedActions,
 }: GameProps) {
-  const [state, dispatch] = useReducer(gameReducer, puzzle, createGame);
+  const [state, dispatch] = useReducer(
+    gameReducer,
+    undefined,
+    () => initialState ?? createGame(puzzle),
+  );
   const [settings, updateSettings] = useSettings();
   const [pickedDigit, setPickedDigit] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -44,6 +55,14 @@ export function Game({
   useEffect(() => {
     onSolvedRef.current = onSolved;
   });
+  const onStateChangeRef = useRef(onStateChange);
+  useEffect(() => {
+    onStateChangeRef.current = onStateChange;
+  });
+  useEffect(() => {
+    onStateChangeRef.current?.(state);
+  }, [state]);
+
   const solved = state.status === 'solved';
   useEffect(() => {
     if (solved) onSolvedRef.current?.();

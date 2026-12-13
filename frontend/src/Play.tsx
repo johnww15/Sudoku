@@ -1,6 +1,7 @@
 import { disguisePuzzle } from '@sudoku/shared';
-import type { Difficulty } from '@sudoku/shared';
+import type { Difficulty, GameState } from '@sudoku/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { fetchNewPuzzle, fetchPuzzleByNumber } from './api';
 import { Game } from './game/Game';
@@ -8,6 +9,11 @@ import styles from './Play.module.css';
 import { PLAYED_QUERY_KEY, playPath } from './Home';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from './levels';
 import { usePlayedStore } from './played';
+import { SAVED_GAME_VERSION, useGameStore } from './saved';
+import type { GameStore, SavedGame } from './saved';
+
+/** How long to wait after the last change before writing the game to storage. */
+const SAVE_DELAY_MS = 400;
 
 const EMPTY_BOARD = '0'.repeat(81);
 const NBSP = ' ';
@@ -26,7 +32,7 @@ export function Play() {
   const location = useLocation();
   const navigate = useNavigate();
   const store = usePlayedStore();
-  const queryClient = useQueryClient();
+  const gameStore = useGameStore();
 
   const loaded = useQuery({
     // location.key makes every visit, including "New game" on the same URL, a fresh request.
@@ -37,6 +43,23 @@ export function Play() {
     gcTime: 0,
     queryFn: async () => {
       const level = difficulty as Difficulty;
+      // The same puzzle (and, for replays, the same disguise) picks up where the player left off.
+      const saved = await gameStore.load();
+      if (
+        saved &&
+        saved.difficulty === level &&
+        (number === null || (saved.number === number && saved.seed === seed))
+      ) {
+        return {
+          id: saved.id,
+          number: saved.number,
+          puzzle: saved.puzzle,
+          solution: saved.solution,
+          seed: saved.seed,
+          repeatNotice: false,
+          initialState: saved.state,
+        };
+      }
       const played = await store.list();
       const dto =
         number === null
@@ -52,7 +75,15 @@ export function Play() {
         viewSeed === null
           ? { puzzle: dto.givens, solution: dto.solution }
           : disguisePuzzle(dto.givens, dto.solution, viewSeed);
-      return { dto, puzzle: view.puzzle, repeatNotice: repeat && seed === null };
+      return {
+        id: dto.id,
+        number: dto.number,
+        puzzle: view.puzzle,
+        solution: view.solution,
+        seed: viewSeed,
+        repeatNotice: repeat && seed === null,
+        initialState: undefined,
+      };
     },
   });
 
@@ -100,18 +131,101 @@ export function Play() {
     );
   }
 
-  const { dto, puzzle, repeatNotice } = loaded.data;
+  return (
+    <PlayGame
+      key={`${location.key}-${loaded.data.id}`}
+      difficulty={difficulty}
+      data={loaded.data}
+    />
+  );
+}
+
+interface LoadedGame {
+  id: string;
+  number: number;
+  puzzle: string;
+  solution: string;
+  seed: number | null;
+  repeatNotice: boolean;
+  initialState: GameState | undefined;
+}
+
+/** Saves the game shortly after each change, and straight away when the page is hidden or left. */
+function useSaveGame(store: GameStore, meta: Omit<SavedGame, 'state'>) {
+  const pending = useRef<SavedGame | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const metaRef = useRef(meta);
+  useEffect(() => {
+    metaRef.current = meta;
+  });
+
+  const flush = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+    const game = pending.current;
+    pending.current = null;
+    if (game) void store.save(game);
+  }, [store]);
+
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHidden);
+      flush();
+    };
+  }, [flush]);
+
+  return useCallback(
+    (state: GameState) => {
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = null;
+      if (state.status === 'solved') {
+        // A finished game is not offered for resume.
+        pending.current = null;
+        void store.clear();
+        return;
+      }
+      pending.current = { ...metaRef.current, state };
+      timer.current = setTimeout(flush, SAVE_DELAY_MS);
+    },
+    [store, flush],
+  );
+}
+
+function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGame }) {
+  const navigate = useNavigate();
+  const store = usePlayedStore();
+  const gameStore = useGameStore();
+  const queryClient = useQueryClient();
+  const { id, number, puzzle, solution, seed, repeatNotice, initialState } = data;
+
+  const onStateChange = useSaveGame(gameStore, {
+    schemaVersion: SAVED_GAME_VERSION,
+    difficulty,
+    id,
+    number,
+    seed,
+    puzzle,
+    solution,
+  });
+
   return (
     <>
       <Game
-        key={`${location.key}-${dto.id}`}
         puzzle={puzzle}
+        initialState={initialState}
+        onStateChange={onStateChange}
         heading={LEVEL_INFO[difficulty].label}
-        caption={`Puzzle #${dto.number}`}
+        caption={`Puzzle #${number}`}
         onHome={() => void navigate('/')}
         onSolved={() => {
           void store
-            .add({ id: dto.id, difficulty, number: dto.number })
+            .add({ id, difficulty, number })
             .then(() => queryClient.invalidateQueries({ queryKey: PLAYED_QUERY_KEY }));
         }}
         solvedActions={
@@ -126,7 +240,7 @@ export function Play() {
             <button
               type="button"
               className={styles.secondary}
-              onClick={() => void navigate(playPath(difficulty, dto.number, randomSeed()))}
+              onClick={() => void navigate(playPath(difficulty, number, randomSeed()))}
             >
               Replay this puzzle
             </button>
