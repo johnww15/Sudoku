@@ -1,0 +1,36 @@
+name: Top up puzzles
+
+# Keeps every difficulty at its target pool size (scripts/src/pool-config.ts).
+# Needs the repository secret DATABASE_URL_PUZZLES: a connection string for a role that can only
+# select and insert on the puzzles table. Fails (GitHub emails the owner) if a pool ends below the minimum.
+on:
+  schedule:
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      max_seconds:
+        description: Time cap per difficulty, in seconds
+        default: '900'
+
+concurrency:
+  group: top-up-puzzles
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  top-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run puzzles:generate -- --difficulty all --use-targets --max-seconds "$MAX_SECONDS" --confirm-production
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_PUZZLES }}
+          MAX_SECONDS: ${{ inputs.max_seconds || '900' }}
