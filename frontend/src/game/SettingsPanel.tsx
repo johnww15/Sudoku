@@ -62,6 +62,26 @@ export function SettingsPanel({ id, settings, onChange, onClose }: SettingsPanel
         />
         <span>Clear matching notes when placing a digit</span>
       </label>
+      <label className={styles.option}>
+        <input
+          type="checkbox"
+          checked={settings.threeStrikes}
+          onChange={(event) => {
+            onChange({ threeStrikes: event.target.checked });
+          }}
+        />
+        <span>Three strikes: the game ends after the third mistake</span>
+      </label>
+      <label className={styles.option}>
+        <input
+          type="checkbox"
+          checked={settings.haptics}
+          onChange={(event) => {
+            onChange({ haptics: event.target.checked });
+          }}
+        />
+        <span>Vibrate on a mistake</span>
+      </label>
     </div>
   );
 }

@@ -5,10 +5,13 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { fetchNewPuzzle, fetchPuzzleByNumber } from './api';
 import { Game } from './game/Game';
+import type { GameProgress } from './game/Game';
 import styles from './Play.module.css';
 import { PLAYED_QUERY_KEY, playPath } from './Home';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from './levels';
 import { usePlayedStore } from './played';
+import { newRecord, useRecordStore } from './records';
+import type { RecordStatus } from './records';
 import { SAVED_GAME_VERSION, useGameStore } from './saved';
 import type { GameStore, SavedGame } from './saved';
 
@@ -33,6 +36,7 @@ export function Play() {
   const navigate = useNavigate();
   const store = usePlayedStore();
   const gameStore = useGameStore();
+  const records = useRecordStore();
 
   const loaded = useQuery({
     // location.key makes every visit, including "New game" on the same URL, a fresh request.
@@ -58,6 +62,9 @@ export function Play() {
           seed: saved.seed,
           repeatNotice: false,
           initialState: saved.state,
+          elapsedMs: saved.elapsedMs,
+          mistakes: saved.mistakes,
+          hintsUsed: saved.hintsUsed,
         };
       }
       const played = await store.list();
@@ -69,6 +76,11 @@ export function Play() {
             )
           : await fetchPuzzleByNumber(level, number);
       // A replay, or a repeat once the whole pool has been played, gets a fresh look.
+      // Only once the new puzzle is in hand, so a failed request leaves the old game untouched.
+      if (saved) {
+        await records.add(newRecord(saved, 'abandoned'));
+        await gameStore.clear();
+      }
       const repeat = played.some((entry) => entry.id === dto.id);
       const viewSeed = seed ?? (repeat ? randomSeed() : null);
       const view =
@@ -83,6 +95,9 @@ export function Play() {
         seed: viewSeed,
         repeatNotice: repeat && seed === null,
         initialState: undefined,
+        elapsedMs: 0,
+        mistakes: 0,
+        hintsUsed: 0,
       };
     },
   });
@@ -148,10 +163,13 @@ interface LoadedGame {
   seed: number | null;
   repeatNotice: boolean;
   initialState: GameState | undefined;
+  elapsedMs: number;
+  mistakes: number;
+  hintsUsed: number;
 }
 
 /** Saves the game shortly after each change, and straight away when the page is hidden or left. */
-function useSaveGame(store: GameStore, meta: Omit<SavedGame, 'state'>) {
+function useSaveGame(store: GameStore, meta: Omit<SavedGame, 'state' | 'elapsedMs' | 'mistakes'>) {
   const pending = useRef<SavedGame | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const metaRef = useRef(meta);
@@ -181,16 +199,21 @@ function useSaveGame(store: GameStore, meta: Omit<SavedGame, 'state'>) {
   }, [flush]);
 
   return useCallback(
-    (state: GameState) => {
+    (state: GameState, progress: GameProgress & { failed: boolean }) => {
       if (timer.current !== null) clearTimeout(timer.current);
       timer.current = null;
-      if (state.status === 'solved') {
+      if (state.status === 'solved' || progress.failed) {
         // A finished game is not offered for resume.
         pending.current = null;
         void store.clear();
         return;
       }
-      pending.current = { ...metaRef.current, state };
+      pending.current = {
+        ...metaRef.current,
+        state,
+        elapsedMs: progress.elapsedMs,
+        mistakes: progress.mistakes,
+      };
       timer.current = setTimeout(flush, SAVE_DELAY_MS);
     },
     [store, flush],
@@ -201,8 +224,19 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
   const navigate = useNavigate();
   const store = usePlayedStore();
   const gameStore = useGameStore();
+  const records = useRecordStore();
   const queryClient = useQueryClient();
   const { id, number, puzzle, solution, seed, repeatNotice, initialState } = data;
+  const { elapsedMs, mistakes, hintsUsed } = data;
+  const finish = (status: RecordStatus, progress: GameProgress) =>
+    records.add(
+      newRecord(
+        { id, difficulty, number, elapsedMs, mistakes, hintsUsed },
+        status,
+        progress.elapsedMs,
+        progress.mistakes,
+      ),
+    );
 
   const onStateChange = useSaveGame(gameStore, {
     schemaVersion: SAVED_GAME_VERSION,
@@ -212,40 +246,50 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
     seed,
     puzzle,
     solution,
+    hintsUsed,
   });
+
+  const nextGame = (
+    <div className={styles.actions}>
+      <button
+        type="button"
+        className={styles.primary}
+        onClick={() => void navigate(playPath(difficulty))}
+      >
+        New game
+      </button>
+      <button
+        type="button"
+        className={styles.secondary}
+        onClick={() => void navigate(playPath(difficulty, number, randomSeed()))}
+      >
+        Replay this puzzle
+      </button>
+    </div>
+  );
 
   return (
     <>
       <Game
         puzzle={puzzle}
+        solution={solution}
         initialState={initialState}
+        initialElapsedMs={elapsedMs}
+        initialMistakes={mistakes}
         onStateChange={onStateChange}
         heading={LEVEL_INFO[difficulty].label}
         caption={`Puzzle #${number}`}
         onHome={() => void navigate('/')}
-        onSolved={() => {
+        onSolved={(progress) => {
+          void finish('completed', progress);
           void store
             .add({ id, difficulty, number })
             .then(() => queryClient.invalidateQueries({ queryKey: PLAYED_QUERY_KEY }));
         }}
-        solvedActions={
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.primary}
-              onClick={() => void navigate(playPath(difficulty))}
-            >
-              New game
-            </button>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={() => void navigate(playPath(difficulty, number, randomSeed()))}
-            >
-              Replay this puzzle
-            </button>
-          </div>
-        }
+        onFailed={(progress) => {
+          void finish('failed', progress);
+        }}
+        solvedActions={nextGame}
       />
       {repeatNotice && (
         <p role="status" className={styles.notice}>

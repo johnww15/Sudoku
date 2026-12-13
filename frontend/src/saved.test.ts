@@ -13,6 +13,9 @@ function record(): SavedGame {
     puzzle: SAMPLE_PUZZLE.puzzle,
     solution: SAMPLE_PUZZLE.solution,
     state: createGame(SAMPLE_PUZZLE.puzzle),
+    elapsedMs: 83_000,
+    mistakes: 2,
+    hintsUsed: 0,
   };
 }
 
@@ -29,6 +32,26 @@ describe('parseSavedGame', () => {
   it('ignores an unknown schema version', () => {
     expect(parseSavedGame(stored({ schemaVersion: SAVED_GAME_VERSION + 1 }))).toBeNull();
     expect(parseSavedGame(stored({ schemaVersion: undefined }))).toBeNull();
+  });
+
+  it('upgrades a version 1 record, starting the timer and counters at zero', () => {
+    const rest = stored() as Record<string, unknown>;
+    delete rest.elapsedMs;
+    delete rest.mistakes;
+    delete rest.hintsUsed;
+    expect(parseSavedGame({ ...rest, schemaVersion: 1 })).toEqual({
+      ...record(),
+      elapsedMs: 0,
+      mistakes: 0,
+      hintsUsed: 0,
+    });
+  });
+
+  it('ignores a current record with a missing or invalid timer or counter', () => {
+    expect(parseSavedGame(stored({ elapsedMs: undefined }))).toBeNull();
+    expect(parseSavedGame(stored({ elapsedMs: -1 }))).toBeNull();
+    expect(parseSavedGame(stored({ mistakes: 'many' }))).toBeNull();
+    expect(parseSavedGame(stored({ hintsUsed: NaN }))).toBeNull();
   });
 
   it('ignores damaged records instead of throwing', () => {

@@ -24,6 +24,8 @@ describe('settings storage', () => {
       conflictHighlight: false,
       digitFirst: true,
       clearPeerNotes: false,
+      threeStrikes: true,
+      haptics: false,
     };
     saveSettings(storage, custom);
     expect(loadSettings(storage)).toEqual(custom);
@@ -48,6 +50,8 @@ describe('settings storage', () => {
       conflictHighlight: DEFAULT_SETTINGS.conflictHighlight,
       digitFirst: true,
       clearPeerNotes: DEFAULT_SETTINGS.clearPeerNotes,
+      threeStrikes: DEFAULT_SETTINGS.threeStrikes,
+      haptics: DEFAULT_SETTINGS.haptics,
     });
   });
 
