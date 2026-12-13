@@ -8,7 +8,7 @@ import { ApiStatus } from './ApiStatus';
 import styles from './Home.module.css';
 import { LEVEL_INFO, randomSeed } from './levels';
 import { usePlayedStore } from './played';
-import { newRecord, useRecordStore } from './records';
+import { abandonedRecord, useRecordStore } from './records';
 import { useGameStore } from './saved';
 import type { SavedGame } from './saved';
 
@@ -91,7 +91,7 @@ export function Home() {
               onClick={() => {
                 // The game being left behind is kept as an abandoned record.
                 void records
-                  .add(newRecord(conflict.saved, 'abandoned'))
+                  .add(abandonedRecord(conflict.saved))
                   .then(() => gameStore.clear())
                   .then(() => navigate(conflict.path));
               }}

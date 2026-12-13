@@ -176,7 +176,6 @@ function savedGame(overrides: Partial<SavedGame> = {}): SavedGame {
     state,
     elapsedMs: 65_000,
     mistakes: 1,
-    hintsUsed: 0,
     ...overrides,
   };
 }
@@ -365,7 +364,55 @@ describe('game lifecycle', () => {
     const wrong = SAMPLE_PUZZLE.solution[2] === '9' ? '1' : '9';
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${wrong},`) }));
     await waitFor(async () => {
-      expect(await games.load()).toMatchObject({ mistakes: 1, hintsUsed: 0 });
+      expect(await games.load()).toMatchObject({ mistakes: 1, state: { hintsUsed: 0 } });
+    });
+  });
+
+  it('keeps the hints used across a refresh and records them when the game ends', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
+    const played = createMemoryStore();
+    const games = createMemoryGameStore();
+    const records = createMemoryRecordStore();
+    renderApp('/play?difficulty=hard', played, games, records);
+    await screen.findByText('Puzzle #7');
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(screen.getByRole('button', { name: /^Hint,/ }));
+    expect(screen.getByRole('button', { name: 'Hint, 2 remaining' })).toBeInTheDocument();
+    expect(cell(1, 3)).toHaveAccessibleName(/, hint$/);
+
+    cleanup(); // a refresh
+    renderApp('/play?difficulty=hard', played, games, records);
+    await screen.findByText('Puzzle #7');
+    expect(screen.getByRole('button', { name: 'Hint, 2 remaining' })).toBeInTheDocument();
+    expect(cell(1, 3)).toHaveAccessibleName(/, hint$/);
+
+    solveWholeBoard();
+    await waitFor(async () => {
+      expect(await records.list()).toHaveLength(1);
+    });
+    expect((await records.list())[0]).toMatchObject({
+      status: 'completed',
+      hintsUsed: 1,
+      hintFree: false,
+    });
+  });
+
+  it('records the hints used on an abandoned game', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(2, 'easy', 'other')));
+    const saved = savedGame();
+    const hinted = {
+      ...saved,
+      state: { ...saved.state, hintsUsed: 2 },
+    };
+    const records = createMemoryRecordStore();
+    renderApp('/', createMemoryStore(), createMemoryGameStore(hinted), records);
+    fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start new game' }));
+    await screen.findByText('Puzzle #2');
+    expect((await records.list())[0]).toMatchObject({
+      status: 'abandoned',
+      hintsUsed: 2,
+      hintFree: false,
     });
   });
 });

@@ -16,6 +16,8 @@ export interface GameRecord {
   elapsedMs: number;
   mistakes: number;
   hintsUsed: number;
+  /** True when no hint was used. */
+  hintFree: boolean;
   /** When the game ended, in milliseconds since the epoch. */
   endedAt: number;
 }
@@ -28,6 +30,11 @@ export interface RecordStore {
 
 const KEY = 'game-records';
 const STATUSES: readonly string[] = ['completed', 'abandoned', 'failed'];
+
+/** Records written before `hintFree` existed get it from `hintsUsed`. */
+function withHintFree(record: GameRecord): GameRecord {
+  return { ...record, hintFree: record.hintsUsed === 0 };
+}
 
 function isRecord(value: unknown): value is GameRecord {
   if (typeof value !== 'object' || value === null) return false;
@@ -46,24 +53,48 @@ function isRecord(value: unknown): value is GameRecord {
   );
 }
 
+export interface RecordInput {
+  id: string;
+  difficulty: Difficulty;
+  number: number;
+  elapsedMs: number;
+  mistakes: number;
+  hintsUsed: number;
+}
+
 export function newRecord(
-  game: Pick<SavedGame, 'id' | 'difficulty' | 'number' | 'elapsedMs' | 'mistakes' | 'hintsUsed'>,
+  input: RecordInput,
   status: RecordStatus,
-  elapsedMs: number = game.elapsedMs,
-  mistakes: number = game.mistakes,
   now: number = Date.now(),
 ): GameRecord {
   return {
-    id: `${game.id}:${now}`,
-    puzzleId: game.id,
-    difficulty: game.difficulty,
-    number: game.number,
+    id: `${input.id}:${now}`,
+    puzzleId: input.id,
+    difficulty: input.difficulty,
+    number: input.number,
     status,
-    elapsedMs,
-    mistakes,
-    hintsUsed: game.hintsUsed,
+    elapsedMs: input.elapsedMs,
+    mistakes: input.mistakes,
+    hintsUsed: input.hintsUsed,
+    hintFree: input.hintsUsed === 0,
     endedAt: now,
   };
+}
+
+/** The record for a saved game that is being left behind. */
+export function abandonedRecord(saved: SavedGame, now?: number): GameRecord {
+  return newRecord(
+    {
+      id: saved.id,
+      difficulty: saved.difficulty,
+      number: saved.number,
+      elapsedMs: saved.elapsedMs,
+      mistakes: saved.mistakes,
+      hintsUsed: saved.state.hintsUsed,
+    },
+    'abandoned',
+    now,
+  );
 }
 
 /** Keeps records in IndexedDB, falling back to memory where it is unavailable (private windows). */
@@ -73,7 +104,7 @@ export function createIndexedDbRecordStore(): RecordStore {
     async list() {
       try {
         const stored = await get<unknown>(KEY);
-        if (Array.isArray(stored)) memory = stored.filter(isRecord);
+        if (Array.isArray(stored)) memory = stored.filter(isRecord).map(withHintFree);
       } catch {
         // storage unavailable; use what we have in memory
       }

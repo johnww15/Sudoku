@@ -9,6 +9,7 @@ interface CellViewProps {
   /** Digit to emphasise inside notes (the picked or selected digit), or null. */
   focusDigit: number | null;
   given: boolean;
+  hint: boolean;
   selected: boolean;
   same: boolean;
   peer: boolean;
@@ -31,6 +32,7 @@ export const CellView = memo(function CellView({
   notes,
   focusDigit,
   given,
+  hint,
   selected,
   same,
   peer,
@@ -42,7 +44,7 @@ export const CellView = memo(function CellView({
   const col = colOf(index);
   const className = [
     styles.cell,
-    given ? styles.given : styles.player,
+    given ? styles.given : hint ? styles.hint : styles.player,
     col % 3 === 2 && col !== BOARD_SIZE - 1 ? styles.boxRight : '',
     row % 3 === 2 && row !== BOARD_SIZE - 1 ? styles.boxBottom : '',
     col === BOARD_SIZE - 1 ? styles.lastCol : '',
@@ -51,7 +53,7 @@ export const CellView = memo(function CellView({
     .filter(Boolean)
     .join(' ');
   const label = `Row ${row + 1}, column ${col + 1}, ${value === 0 ? 'empty' : value}${
-    given ? ', given' : ''
+    given ? ', given' : hint ? ', hint' : ''
   }${conflict ? ', conflict' : ''}${noteLabel(value, notes)}`;
 
   return (

@@ -38,6 +38,26 @@
   font-weight: 500;
 }
 
+.hint {
+  color: var(--digit-hint);
+  font-weight: 700;
+  font-style: italic;
+  animation: hint-land 0.6s ease-out;
+}
+
+@keyframes hint-land {
+  from {
+    background: var(--cell-selected);
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    animation: none;
+  }
+}
+
 .boxRight {
   border-right: 2px solid var(--line-strong);
 }

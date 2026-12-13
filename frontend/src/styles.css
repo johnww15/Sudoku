@@ -12,6 +12,7 @@
   --line-strong: #1c1c1e;
   --digit-given: #1c1c1e;
   --digit-player: #1a5fd0;
+  --digit-hint: #7a3db8;
   --digit-error: #c8102e;
   --accent: #1a5fd0;
   --accent-text: #ffffff;
@@ -32,6 +33,7 @@
     --line-strong: #d1d1d6;
     --digit-given: #f2f2f7;
     --digit-player: #6fa8ff;
+    --digit-hint: #c39bff;
     --digit-error: #ff6b6b;
     --accent: #4d8dff;
     --accent-text: #000000;
