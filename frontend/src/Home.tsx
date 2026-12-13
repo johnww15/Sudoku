@@ -183,6 +183,10 @@ export function Home() {
         </label>
       </form>
 
+      <button type="button" className={styles.secondary} onClick={() => void navigate('/stats')}>
+        Stats
+      </button>
+
       <ApiStatus />
     </main>
   );
