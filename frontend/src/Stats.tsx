@@ -3,11 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { LEVEL_INFO } from './levels';
-import { useRecordStore } from './records';
+import { RECORDS_QUERY_KEY, useRecordStore } from './records';
 import type { GameRecord, RecordStatus } from './records';
 import styles from './Stats.module.css';
-
-export const RECORDS_QUERY_KEY = ['records'] as const;
 
 const STATUS_LABEL: Record<RecordStatus, string> = {
   completed: 'Won',

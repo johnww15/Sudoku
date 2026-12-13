@@ -122,10 +122,28 @@ npm run puzzles:generate -- --difficulty insane --count 20 --dry-run   # generat
 
 ## Playing
 
-The app has two routes, `/` (home: pick Easy, Medium, Hard or Insane, replay the last game, or go to a puzzle by number) and `/play` (`?difficulty=hard`, optionally `&number=137` and `&seed=n`). Vercel rewrites every non-API path to `index.html` so direct links to `/play` work.
+Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&seed=n`) and `/stats`. Vercel rewrites every non-API path to `index.html` so direct links work.
 
-- Puzzles finished on this device are remembered in IndexedDB (via `idb-keyval`, behind the `PlayedStore` interface in `frontend/src/played.ts`) and sent as `exclude` so new games do not repeat them. If a player has finished every puzzle of a level, repeats are served in disguise with a short notice.
-- A first play shows the puzzle as stored. Replaying a finished puzzle always goes through `disguisePuzzle` with a random seed kept in the URL, so reloading shows the same view.
+- **Home:** pick Easy, Medium, Hard or Insane, resume the game in progress (a Resume card with the difficulty and time played), replay the last completed puzzle, go to a puzzle by number, or open Stats. Starting a game while one is in progress asks first: Resume it, Start new game (the old one is recorded as abandoned) or Cancel.
+- **Board:** same-digit, row/column/box and conflict highlighting; pencil notes with undo and redo (a notes switch, and digit-first input as a setting); keyboard play (digits, arrows, `N` for notes, `Ctrl+Z` / `Ctrl+Y`).
+- **Timer and pause:** the clock starts on the first interaction and counts only active time. It stops while paused, while the tab is hidden or the app is backgrounded, and when the game ends. Pause replaces the board with a "Paused" cover.
+- **Mistakes:** a digit that differs from the solution counts when it is entered and never goes down, even after undo. The setting "Three strikes" (off by default) ends the game on the third mistake. "Vibrate on a mistake" is on by default.
+- **Hints:** three per game. A hint fills the selected empty or wrong cell, or, with nothing selected, a cell the simplest available technique can place. A hinted cell is locked, is not undoable, never counts as a mistake and clears that digit from its peers' notes. A hint on a given, an earlier hint or an already-correct cell is refused and not used.
+- **Finishing:** a win shows the completion screen (time, mistakes, hints used, a Hint-free badge, personal bests). The Stats page shows played, won, win rate, day streaks, best times per difficulty (hint-free and any) and the recent games.
+- **Repeats:** puzzles finished on this device are sent as `exclude` so new games do not repeat them. If a player has finished every puzzle of a level, repeats are served in disguise with a short notice. Replaying a finished puzzle always goes through `disguisePuzzle` with a random seed kept in the URL, so reloading shows the same view.
+- **Errors:** a crash while rendering shows a "Something went wrong" panel (Reload, Home) instead of a blank page.
+
+### Data kept on the device
+
+Everything below lives in the browser (IndexedDB through `idb-keyval`, falling back to memory where it is unavailable, plus `localStorage` for settings). Nothing is sent to the server yet.
+
+| Key                                | What                                                                                                                                                                                      | Where in the code                         |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `in-progress-game`                 | The one game in progress: puzzle, board, notes, undo history, timer, mistakes, hints used. Saved shortly after each change, when the page is hidden, and every few seconds for the clock. | `frontend/src/saved.ts`, `useSaveGame.ts` |
+| `game-records`                     | One record for every game that ended: `completed`, `failed` or `abandoned`, with time, mistakes, `hintsUsed` and `hintFree`. Stats and "puzzles already played" are derived from these.   | `frontend/src/records.ts`                 |
+| `sudoku.settings` (`localStorage`) | Highlight, input and gameplay settings.                                                                                                                                                   | `frontend/src/settings/settings.ts`       |
+
+The in-progress game carries a `schemaVersion` (currently 3). Older versions (1 and 2) are upgraded when read; an unknown version, or data that does not belong to its puzzle, is ignored and a new game starts. Bump `SAVED_GAME_VERSION` and extend `parseSavedGame` when the stored shape changes. Statistics are never stored: `computeStats` and `personalBests` in `shared` rebuild them from the records.
 
 ## Conventions
 

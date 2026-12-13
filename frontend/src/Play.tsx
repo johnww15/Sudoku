@@ -1,24 +1,25 @@
 import { disguisePuzzle, personalBests } from '@sudoku/shared';
 import type { Difficulty, GameState, PersonalBests } from '@sudoku/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { fetchNewPuzzle, fetchPuzzleByNumber } from './api';
 import { Completion } from './Completion';
 import { Game } from './game/Game';
 import type { GameProgress } from './game/Game';
 import styles from './Play.module.css';
-import { PLAYED_QUERY_KEY, playPath } from './Home';
+import { playPath } from './Home';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from './levels';
-import { usePlayedStore } from './played';
-import { abandonedRecord, newRecord, useRecordStore } from './records';
+import {
+  abandonedRecord,
+  newRecord,
+  playedPuzzles,
+  RECORDS_QUERY_KEY,
+  useRecordStore,
+} from './records';
 import type { GameRecord, RecordStatus } from './records';
-import { RECORDS_QUERY_KEY } from './Stats';
 import { SAVED_GAME_VERSION, useGameStore } from './saved';
-import type { GameStore, SavedGame } from './saved';
-
-/** How long to wait after the last change before writing the game to storage. */
-const SAVE_DELAY_MS = 400;
+import { useSaveGame } from './useSaveGame';
 
 const EMPTY_BOARD = '0'.repeat(81);
 const NBSP = ' ';
@@ -36,7 +37,6 @@ export function Play() {
   const seed = positiveInt(params.get('seed'));
   const location = useLocation();
   const navigate = useNavigate();
-  const store = usePlayedStore();
   const gameStore = useGameStore();
   const records = useRecordStore();
 
@@ -68,7 +68,7 @@ export function Play() {
           mistakes: saved.mistakes,
         };
       }
-      const played = await store.list();
+      const played = playedPuzzles(await records.list());
       const dto =
         number === null
           ? await fetchNewPuzzle(
@@ -167,61 +167,8 @@ interface LoadedGame {
   mistakes: number;
 }
 
-/** Saves the game shortly after each change, and straight away when the page is hidden or left. */
-function useSaveGame(store: GameStore, meta: Omit<SavedGame, 'state' | 'elapsedMs' | 'mistakes'>) {
-  const pending = useRef<SavedGame | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const metaRef = useRef(meta);
-  useEffect(() => {
-    metaRef.current = meta;
-  });
-
-  const flush = useCallback(() => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
-    const game = pending.current;
-    pending.current = null;
-    if (game) void store.save(game);
-  }, [store]);
-
-  useEffect(() => {
-    const onHidden = () => {
-      if (document.visibilityState === 'hidden') flush();
-    };
-    window.addEventListener('pagehide', flush);
-    document.addEventListener('visibilitychange', onHidden);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      document.removeEventListener('visibilitychange', onHidden);
-      flush();
-    };
-  }, [flush]);
-
-  return useCallback(
-    (state: GameState, progress: GameProgress & { failed: boolean }) => {
-      if (timer.current !== null) clearTimeout(timer.current);
-      timer.current = null;
-      if (state.status === 'solved' || progress.failed) {
-        // A finished game is not offered for resume.
-        pending.current = null;
-        void store.clear();
-        return;
-      }
-      pending.current = {
-        ...metaRef.current,
-        state,
-        elapsedMs: progress.elapsedMs,
-        mistakes: progress.mistakes,
-      };
-      timer.current = setTimeout(flush, SAVE_DELAY_MS);
-    },
-    [store, flush],
-  );
-}
-
 function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGame }) {
   const navigate = useNavigate();
-  const store = usePlayedStore();
   const gameStore = useGameStore();
   const records = useRecordStore();
   const queryClient = useQueryClient();
@@ -294,8 +241,6 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
             // Judge the result against the games played before it, then record it.
             const previous = await records.list();
             const record = await finish('completed', progress);
-            await store.add({ id, difficulty, number });
-            await queryClient.invalidateQueries({ queryKey: PLAYED_QUERY_KEY });
             await queryClient.invalidateQueries({ queryKey: RECORDS_QUERY_KEY });
             setResult({ record, bests: personalBests(previous, record) });
           })();
