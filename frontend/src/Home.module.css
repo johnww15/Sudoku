@@ -31,6 +31,7 @@
 }
 
 .level,
+.resume,
 .secondary {
   display: flex;
   flex-direction: column;
@@ -48,6 +49,7 @@
 }
 
 .level:focus-visible,
+.resume:focus-visible,
 .secondary:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 2px;

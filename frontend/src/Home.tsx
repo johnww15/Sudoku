@@ -1,4 +1,4 @@
-import { DIFFICULTY_ORDER } from '@sudoku/shared';
+import { DIFFICULTY_ORDER, formatElapsed } from '@sudoku/shared';
 import type { Difficulty } from '@sudoku/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,10 +8,12 @@ import { ApiStatus } from './ApiStatus';
 import styles from './Home.module.css';
 import { LEVEL_INFO, randomSeed } from './levels';
 import { usePlayedStore } from './played';
+import { newRecord, useRecordStore } from './records';
 import { useGameStore } from './saved';
 import type { SavedGame } from './saved';
 
 export const PLAYED_QUERY_KEY = ['played'] as const;
+export const SAVED_QUERY_KEY = ['saved-game'] as const;
 
 export function playPath(difficulty: Difficulty, number?: number, seed?: number): string {
   const params = new URLSearchParams({ difficulty });
@@ -24,6 +26,13 @@ export function Home() {
   const navigate = useNavigate();
   const store = usePlayedStore();
   const gameStore = useGameStore();
+  const records = useRecordStore();
+  const resumable = useQuery({
+    queryKey: SAVED_QUERY_KEY,
+    queryFn: () => gameStore.load(),
+    gcTime: 0,
+  });
+  const inProgress = resumable.data;
   const played = useQuery({ queryKey: PLAYED_QUERY_KEY, queryFn: () => store.list() });
   const last = played.data?.at(-1);
 
@@ -80,7 +89,11 @@ export function Home() {
               type="button"
               className={styles.conflictSecondary}
               onClick={() => {
-                void gameStore.clear().then(() => navigate(conflict.path));
+                // The game being left behind is kept as an abandoned record.
+                void records
+                  .add(newRecord(conflict.saved, 'abandoned'))
+                  .then(() => gameStore.clear())
+                  .then(() => navigate(conflict.path));
               }}
             >
               Start new game
@@ -96,6 +109,20 @@ export function Home() {
             </button>
           </div>
         </div>
+      )}
+
+      {inProgress && !conflict && (
+        <button
+          type="button"
+          className={styles.resume}
+          onClick={() => void navigate(playPath(inProgress.difficulty))}
+        >
+          <span className={styles.levelName}>Resume</span>
+          <span className={styles.levelBlurb}>
+            {LEVEL_INFO[inProgress.difficulty].label} #{inProgress.number} {'·'}{' '}
+            {formatElapsed(inProgress.elapsedMs)}
+          </span>
+        </button>
       )}
 
       <ul className={styles.levels}>

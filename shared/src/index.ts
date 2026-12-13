@@ -10,6 +10,7 @@ export * from './fixtures/sample-puzzle';
 export * from './game';
 export * from './highlights';
 export * from './rules';
+export * from './session';
 
 export const APP_NAME = 'Sudoku';
 

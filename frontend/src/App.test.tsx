@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from './App';
 import { createMemoryStore, PlayedStoreContext } from './played';
 import type { PlayedPuzzle, PlayedStore } from './played';
-import { createMemoryGameStore, GameStoreContext } from './saved';
+import { createMemoryGameStore, GameStoreContext, SAVED_GAME_VERSION } from './saved';
 import type { GameStore, SavedGame } from './saved';
+import { createMemoryRecordStore, RecordStoreContext } from './records';
+import type { RecordStore } from './records';
 
 const PUZZLE_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -23,15 +25,18 @@ function renderApp(
   path = '/',
   store: PlayedStore = createMemoryStore(),
   gameStore: GameStore = createMemoryGameStore(),
+  recordStore: RecordStore = createMemoryRecordStore(),
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <PlayedStoreContext.Provider value={store}>
         <GameStoreContext.Provider value={gameStore}>
-          <MemoryRouter initialEntries={[path]}>
-            <AppRoutes />
-          </MemoryRouter>
+          <RecordStoreContext.Provider value={recordStore}>
+            <MemoryRouter initialEntries={[path]}>
+              <AppRoutes />
+            </MemoryRouter>
+          </RecordStoreContext.Provider>
         </GameStoreContext.Provider>
       </PlayedStoreContext.Provider>
     </QueryClientProvider>,
@@ -161,7 +166,7 @@ function savedGame(overrides: Partial<SavedGame> = {}): SavedGame {
     { type: 'enter', digit: 4 },
   );
   return {
-    schemaVersion: 1,
+    schemaVersion: SAVED_GAME_VERSION,
     difficulty: 'hard',
     id: PUZZLE_ID,
     number: 7,
@@ -169,6 +174,9 @@ function savedGame(overrides: Partial<SavedGame> = {}): SavedGame {
     puzzle: SAMPLE_PUZZLE.puzzle,
     solution: SAMPLE_PUZZLE.solution,
     state,
+    elapsedMs: 65_000,
+    mistakes: 1,
+    hintsUsed: 0,
     ...overrides,
   };
 }
@@ -266,5 +274,98 @@ describe('starting a game while one is in progress', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
     expect(await screen.findByText('Puzzle #2')).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('game lifecycle', () => {
+  it('shows a Resume card with the difficulty and time played', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()));
+    const card = await screen.findByRole('button', { name: /^Resume/ });
+    expect(card).toHaveTextContent('Hard #7');
+    expect(card).toHaveTextContent('1:05');
+  });
+
+  it('shows no Resume card when nothing is in progress', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    renderApp();
+    await screen.findByRole('button', { name: /^Easy/ });
+    expect(screen.queryByRole('button', { name: /^Resume/ })).not.toBeInTheDocument();
+  });
+
+  it('restores the timer and mistakes of a resumed game', async () => {
+    renderApp('/play?difficulty=hard', createMemoryStore(), createMemoryGameStore(savedGame()));
+    expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
+    expect(screen.getByText('1:05')).toBeInTheDocument();
+    expect(screen.getByText('1 mistake')).toBeInTheDocument();
+  });
+
+  it('records the old game as abandoned when a new one is started from home', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(2, 'easy', 'other')));
+    const records = createMemoryRecordStore();
+    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()), records);
+    fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start new game' }));
+    await screen.findByText('Puzzle #2');
+    expect(await records.list()).toEqual([
+      expect.objectContaining({
+        status: 'abandoned',
+        puzzleId: PUZZLE_ID,
+        difficulty: 'hard',
+        number: 7,
+        elapsedMs: 65_000,
+        mistakes: 1,
+      }),
+    ]);
+  });
+
+  it('keeps no record when the prompt is cancelled', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const records = createMemoryRecordStore();
+    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()), records);
+    fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(await records.list()).toEqual([]);
+  });
+
+  it('records the old game as abandoned when /play replaces it with another puzzle', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(2, 'easy', 'other')));
+    const records = createMemoryRecordStore();
+    const games = createMemoryGameStore(savedGame());
+    renderApp('/play?difficulty=easy', createMemoryStore(), games, records);
+    await screen.findByText('Puzzle #2');
+    await waitFor(async () => {
+      expect(await records.list()).toHaveLength(1);
+    });
+    expect((await records.list())[0]).toMatchObject({ status: 'abandoned', number: 7 });
+  });
+
+  it('records a completed game with its time and mistakes', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
+    const records = createMemoryRecordStore();
+    renderApp('/play?difficulty=hard', createMemoryStore(), createMemoryGameStore(), records);
+    await screen.findByText('Puzzle #7');
+    solveWholeBoard();
+    await waitFor(async () => {
+      expect(await records.list()).toHaveLength(1);
+    });
+    expect((await records.list())[0]).toMatchObject({
+      status: 'completed',
+      puzzleId: PUZZLE_ID,
+      mistakes: 0,
+    });
+  });
+
+  it('saves the timer and mistakes with the game', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
+    const games = createMemoryGameStore();
+    renderApp('/play?difficulty=hard', createMemoryStore(), games);
+    await screen.findByText('Puzzle #7');
+    fireEvent.click(cell(1, 3));
+    const wrong = SAMPLE_PUZZLE.solution[2] === '9' ? '1' : '9';
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${wrong},`) }));
+    await waitFor(async () => {
+      expect(await games.load()).toMatchObject({ mistakes: 1, hintsUsed: 0 });
+    });
   });
 });

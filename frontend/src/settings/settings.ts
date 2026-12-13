@@ -3,6 +3,10 @@ export interface Settings {
   conflictHighlight: boolean;
   digitFirst: boolean;
   clearPeerNotes: boolean;
+  /** End the game as failed on the third mistake. */
+  threeStrikes: boolean;
+  /** Vibrate briefly on a mistake, where the device supports it. */
+  haptics: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -10,6 +14,8 @@ export const DEFAULT_SETTINGS: Settings = {
   conflictHighlight: true,
   digitFirst: false,
   clearPeerNotes: true,
+  threeStrikes: false,
+  haptics: true,
 };
 
 export const SETTINGS_STORAGE_KEY = 'sudoku.settings';
@@ -36,6 +42,8 @@ export function loadSettings(storage: Pick<Storage, 'getItem'>): Settings {
       conflictHighlight: readBoolean(saved, 'conflictHighlight'),
       digitFirst: readBoolean(saved, 'digitFirst'),
       clearPeerNotes: readBoolean(saved, 'clearPeerNotes'),
+      threeStrikes: readBoolean(saved, 'threeStrikes'),
+      haptics: readBoolean(saved, 'haptics'),
     };
   } catch {
     return DEFAULT_SETTINGS;

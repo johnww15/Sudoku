@@ -1,5 +1,5 @@
 .game {
-  --pad-height: 11.5rem;
+  --pad-height: 14.25rem;
   --chrome-height: calc(var(--pad-height) + 7.5rem);
 
   position: relative;
@@ -82,8 +82,93 @@
 }
 
 .controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   width: 100%;
   min-height: var(--pad-height);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0 0.25rem;
+}
+
+.statusItem {
+  margin: 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.statusItem[data-warn] {
+  color: var(--digit-error);
+}
+
+.pauseButton {
+  min-height: 2.25rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pauseButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pauseButton:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pad {
+  display: contents;
+}
+
+.boardStack {
+  display: grid;
+  width: min(100%, var(--board-size, 100%));
+}
+
+.boardStack > * {
+  grid-area: 1 / 1;
+}
+
+.boardFrame[data-hidden] {
+  visibility: hidden;
+}
+
+.pausedCover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 2px solid var(--line-strong);
+  background: var(--cell-bg);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pausedCover:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.pausedTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
 }
 
 .solved {
@@ -99,6 +184,12 @@
   margin: 0;
   font-size: 1.5rem;
   font-weight: 700;
+}
+
+.solvedStats {
+  margin: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .again {

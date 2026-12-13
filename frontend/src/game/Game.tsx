@@ -1,5 +1,13 @@
-import { APP_NAME, createGame, gameReducer, getHighlights, remainingByDigit } from '@sudoku/shared';
-import type { GameState } from '@sudoku/shared';
+import {
+  APP_NAME,
+  createGame,
+  createSessionReducer,
+  formatElapsed,
+  getHighlights,
+  remainingByDigit,
+  STRIKE_LIMIT,
+} from '@sudoku/shared';
+import type { GameAction, GameSession, GameState } from '@sudoku/shared';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useSettings } from '../settings/useSettings';
@@ -9,9 +17,18 @@ import styles from './Game.module.css';
 import { actionForKey, actionForShortcut } from './keys';
 import { NumberPad } from './NumberPad';
 import { SettingsPanel } from './SettingsPanel';
+import { useStopwatch } from './stopwatch';
+
+/** What the player has done so far, handed to the save and record code. */
+export interface GameProgress {
+  elapsedMs: number;
+  mistakes: number;
+}
 
 interface GameProps {
   puzzle: string;
+  /** The solution, used to tell a mistake from a correct digit. Without it no mistakes are counted. */
+  solution?: string;
   /** Title shown in the header, e.g. "Hard #137". Defaults to the app name. */
   heading?: string;
   /** Small caption under the title, e.g. "Puzzle #137". Pass a non-breaking space to reserve the row. */
@@ -20,13 +37,24 @@ interface GameProps {
   loading?: boolean;
   /** Resume from this state instead of starting `puzzle` afresh. */
   initialState?: GameState;
-  /** Called with the new state after every change, and once on mount. */
-  onStateChange?: (state: GameState) => void;
+  /** Time already played when resuming. */
+  initialElapsedMs?: number;
+  /** Mistakes already made when resuming. */
+  initialMistakes?: number;
+  /**
+   * Called with the new state after every change, once on mount, and as the clock ticks over to a
+   * new second. `failed` is true once three strikes ended the game.
+   */
+  onStateChange?: (state: GameState, progress: GameProgress & { failed: boolean }) => void;
   onHome?: () => void;
   /** Called once when the board becomes solved. */
-  onSolved?: () => void;
+  onSolved?: (progress: GameProgress) => void;
+  /** Called once when the third mistake ends the game (only with the three-strikes setting on). */
+  onFailed?: (progress: GameProgress) => void;
   /** Replaces the default "Play again" button on the solved panel. */
   solvedActions?: ReactNode;
+  /** Shown on the game-over panel after three strikes. Defaults to `solvedActions`. */
+  failedActions?: ReactNode;
 }
 
 const NO_CELLS: ReadonlySet<number> = new Set();
@@ -36,18 +64,49 @@ export function Game({
   heading = APP_NAME,
   caption,
   loading = false,
+  solution,
   initialState,
+  initialElapsedMs = 0,
+  initialMistakes = 0,
   onStateChange,
   onHome,
   onSolved,
+  onFailed,
   solvedActions,
+  failedActions,
 }: GameProps) {
-  const [state, dispatch] = useReducer(
-    gameReducer,
-    undefined,
-    () => initialState ?? createGame(puzzle),
-  );
+  // Without a solution nothing can be judged a mistake, so every digit is let through.
+  const reducer = useMemo(() => createSessionReducer(solution ?? ''), [solution]);
+  const [session, rawDispatch] = useReducer(reducer, undefined, (): GameSession => ({
+    game: initialState ?? createGame(puzzle),
+    mistakes: initialMistakes,
+  }));
+  const state = session.game;
+  const mistakes = solution === undefined ? 0 : session.mistakes;
   const [settings, updateSettings] = useSettings();
+  const [paused, setPaused] = useState(false);
+  // The clock starts on the first interaction, or straight away when resuming a game already under way.
+  const [started, setStarted] = useState(initialElapsedMs > 0);
+  const dispatch = useCallback((action: GameAction) => {
+    setStarted(true);
+    rawDispatch(action);
+  }, []);
+
+  const solved = state.status === 'solved';
+  const [struckOut, setStruckOut] = useState(false);
+  // Once struck out the game stays over, even if the setting is switched off afterwards.
+  if (!struckOut && settings.threeStrikes && mistakes >= STRIKE_LIMIT && !solved) {
+    setStruckOut(true);
+  }
+  const failed = struckOut && !solved;
+  const over = solved || failed;
+
+  const elapsedMs = useStopwatch(initialElapsedMs, started && !paused && !over && !loading);
+  const progress = { elapsedMs, mistakes };
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  });
   const [pickedDigit, setPickedDigit] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -55,18 +114,33 @@ export function Game({
   useEffect(() => {
     onSolvedRef.current = onSolved;
   });
+  const onFailedRef = useRef(onFailed);
+  useEffect(() => {
+    onFailedRef.current = onFailed;
+  });
   const onStateChangeRef = useRef(onStateChange);
   useEffect(() => {
     onStateChangeRef.current = onStateChange;
   });
   useEffect(() => {
-    onStateChangeRef.current?.(state);
-  }, [state]);
+    onStateChangeRef.current?.(state, { elapsedMs, mistakes, failed });
+  }, [state, elapsedMs, mistakes, failed]);
 
-  const solved = state.status === 'solved';
   useEffect(() => {
-    if (solved) onSolvedRef.current?.();
+    if (solved) onSolvedRef.current?.(progressRef.current);
   }, [solved]);
+  useEffect(() => {
+    if (failed) onFailedRef.current?.(progressRef.current);
+  }, [failed]);
+
+  // A short buzz on each new mistake, where the device allows it.
+  const lastMistakes = useRef(mistakes);
+  useEffect(() => {
+    if (mistakes > lastMistakes.current && settings.haptics && 'vibrate' in navigator) {
+      navigator.vibrate(60);
+    }
+    lastMistakes.current = mistakes;
+  }, [mistakes, settings.haptics]);
 
   const selected = state.selected;
   const activeDigit = settings.digitFirst ? pickedDigit : null;
@@ -104,12 +178,12 @@ export function Game({
         dispatch({ type: 'enter', digit: activeDigit, clearPeerNotes: clearPeers });
       }
     },
-    [selected, activeDigit, clearPeers],
+    [selected, activeDigit, clearPeers, dispatch],
   );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (loading) return;
+      if (loading || paused || failed) return;
       const action =
         event.ctrlKey || event.metaKey || event.altKey
           ? actionForShortcut(event)
@@ -122,7 +196,12 @@ export function Game({
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [loading]);
+  }, [loading, paused, failed, dispatch]);
+
+  const mistakeLabel =
+    settings.threeStrikes && !over
+      ? `Mistakes ${mistakes} of ${STRIKE_LIMIT}`
+      : `${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}`;
 
   return (
     <main className={styles.game} aria-busy={loading || undefined}>
@@ -168,19 +247,59 @@ export function Game({
         >
           Notes on
         </p>
-        <Board
-          cells={state.cells}
-          selected={state.selected}
-          focusDigit={focusDigit}
-          highlights={highlights}
-          onSelect={onCellSelect}
-        />
+        <div className={styles.boardStack}>
+          <div className={styles.boardFrame} data-hidden={paused || undefined} inert={paused}>
+            <Board
+              cells={state.cells}
+              selected={state.selected}
+              focusDigit={focusDigit}
+              highlights={highlights}
+              onSelect={onCellSelect}
+            />
+          </div>
+          {paused && (
+            <button
+              type="button"
+              className={styles.pausedCover}
+              onClick={() => {
+                setPaused(false);
+              }}
+            >
+              <span className={styles.pausedTitle}>Paused</span>
+              <span>Tap to resume</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <section className={styles.controls} inert={loading}>
-        {state.status === 'solved' ? (
+        {!over && (
+          <div className={styles.status}>
+            <p className={styles.statusItem} aria-label={`Time ${formatElapsed(elapsedMs)}`}>
+              <span aria-hidden="true">{formatElapsed(elapsedMs)}</span>
+            </p>
+            <p className={styles.statusItem} data-warn={mistakes >= STRIKE_LIMIT - 1 || undefined}>
+              {mistakeLabel}
+            </p>
+            <button
+              type="button"
+              className={styles.pauseButton}
+              aria-pressed={paused}
+              disabled={!started && !paused}
+              onClick={() => {
+                setPaused((current) => !current);
+              }}
+            >
+              {paused ? 'Resume' : 'Pause'}
+            </button>
+          </div>
+        )}
+        {solved ? (
           <div role="status" className={styles.solved}>
             <p className={styles.solvedText}>Solved!</p>
+            <p className={styles.solvedStats}>
+              {formatElapsed(elapsedMs)} {'·'} {mistakeLabel}
+            </p>
             {solvedActions ?? (
               <button
                 type="button"
@@ -193,8 +312,16 @@ export function Game({
               </button>
             )}
           </div>
+        ) : failed ? (
+          <div role="alert" className={styles.solved}>
+            <p className={styles.solvedText}>Game over</p>
+            <p className={styles.solvedStats}>
+              Three strikes {'·'} {formatElapsed(elapsedMs)}
+            </p>
+            {failedActions ?? solvedActions}
+          </div>
         ) : (
-          <>
+          <div inert={paused} className={styles.pad} data-hidden={paused || undefined}>
             <NumberPad
               remaining={remaining}
               activeDigit={activeDigit}
@@ -224,7 +351,7 @@ export function Game({
                 dispatch({ type: 'toggleNotesMode' });
               }}
             />
-          </>
+          </div>
         )}
       </section>
     </main>
