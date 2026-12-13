@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { useAchievements } from './achievements/AchievementsProvider';
 import { ApiStatus } from './ApiStatus';
 import styles from './Home.module.css';
 import { LEVEL_INFO, randomSeed } from './levels';
@@ -24,6 +25,7 @@ export function Home() {
   const navigate = useNavigate();
   const gameStore = useGameStore();
   const records = useRecordStore();
+  const achievements = useAchievements();
   const resumable = useQuery({
     queryKey: SAVED_QUERY_KEY,
     queryFn: () => gameStore.load(),
@@ -95,6 +97,7 @@ export function Home() {
                 void records
                   .add(abandonedRecord(conflict.saved))
                   .then(() => gameStore.clear())
+                  .then(() => achievements.report({ type: 'game_abandoned' }))
                   .then(() => navigate(conflict.path));
               }}
             >
@@ -187,6 +190,13 @@ export function Home() {
 
       <button type="button" className={styles.secondary} onClick={() => void navigate('/stats')}>
         Stats
+      </button>
+      <button
+        type="button"
+        className={styles.secondary}
+        onClick={() => void navigate('/achievements')}
+      >
+        Achievements
       </button>
       <button type="button" className={styles.secondary} onClick={() => void navigate('/settings')}>
         Settings

@@ -1,5 +1,5 @@
 import { formatElapsed } from '@sudoku/shared';
-import type { PersonalBests } from '@sudoku/shared';
+import type { AchievementDefinition, PersonalBests } from '@sudoku/shared';
 import styles from './Completion.module.css';
 import { LEVEL_INFO } from './levels';
 import type { GameRecord } from './records';
@@ -7,6 +7,8 @@ import type { GameRecord } from './records';
 interface CompletionProps {
   record: GameRecord;
   bests: PersonalBests;
+  /** Achievements this win unlocked. */
+  unlocked?: readonly AchievementDefinition[];
   onNewGame: () => void;
   onReplay: () => void;
   onHome: () => void;
@@ -16,6 +18,7 @@ interface CompletionProps {
 export function Completion({
   record,
   bests,
+  unlocked = [],
   onNewGame,
   onReplay,
   onHome,
@@ -57,6 +60,20 @@ export function Completion({
             </li>
           ))}
         </ul>
+      )}
+
+      {unlocked.length > 0 && (
+        <section className={styles.unlocked} aria-label="Achievements unlocked">
+          <h2 className={styles.unlockedTitle}>Achievements unlocked</h2>
+          <ul className={styles.unlockedList}>
+            {unlocked.map((entry) => (
+              <li key={entry.code}>
+                <strong>{entry.name}</strong>
+                <span>{entry.description}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <dl className={styles.facts}>
