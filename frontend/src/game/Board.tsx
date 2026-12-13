@@ -23,6 +23,7 @@ export function Board({ cells, selected, focusDigit, highlights, onSelect }: Boa
           notes={cell.notes}
           focusDigit={focusDigit}
           given={cell.given}
+          hint={cell.hint}
           selected={index === selected}
           same={highlights.sameDigit.has(index)}
           peer={highlights.peers.has(index)}

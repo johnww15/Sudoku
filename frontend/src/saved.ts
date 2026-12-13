@@ -5,10 +5,10 @@ import { del, get, set } from 'idb-keyval';
 import { createContext, useContext } from 'react';
 
 /** Bump when the stored shape changes; records with any other version are ignored. */
-export const SAVED_GAME_VERSION = 2;
+export const SAVED_GAME_VERSION = 3;
 
 /** Older records this build can still read; they are upgraded on load. */
-const READABLE_VERSIONS: readonly unknown[] = [1, SAVED_GAME_VERSION];
+const READABLE_VERSIONS: readonly unknown[] = [1, 2, SAVED_GAME_VERSION];
 
 /** The one game in progress on this device, enough to put the player back where they were. */
 export interface SavedGame {
@@ -27,8 +27,6 @@ export interface SavedGame {
   elapsedMs: number;
   /** Wrong digits placed so far (counted at entry, never decreased). */
   mistakes: number;
-  /** Placeholder until hints arrive (SUD-010). */
-  hintsUsed: number;
 }
 
 export interface GameStore {
@@ -53,7 +51,8 @@ export function parseSavedGame(raw: unknown): SavedGame | null {
   if (seed !== null && (typeof seed !== 'number' || !Number.isInteger(seed))) return null;
   const restored = restoreGame(puzzle, state);
   if (!restored) return null;
-  // Version 1 had no timer or counters: start them at zero.
+  // Version 1 had no timer or counters: start them at zero. Versions before 3 had no hints; the
+  // hint count lives in the game state, and `restoreGame` fills in what older records lack.
   const counter = (value: unknown): number | null =>
     value === undefined && data.schemaVersion === 1
       ? 0
@@ -62,8 +61,7 @@ export function parseSavedGame(raw: unknown): SavedGame | null {
         : null;
   const elapsedMs = counter(data.elapsedMs);
   const mistakes = counter(data.mistakes);
-  const hintsUsed = counter(data.hintsUsed);
-  if (elapsedMs === null || mistakes === null || hintsUsed === null) return null;
+  if (elapsedMs === null || mistakes === null) return null;
   return {
     schemaVersion: SAVED_GAME_VERSION,
     difficulty: difficulty as Difficulty,
@@ -75,7 +73,6 @@ export function parseSavedGame(raw: unknown): SavedGame | null {
     state: restored,
     elapsedMs,
     mistakes: Math.floor(mistakes),
-    hintsUsed: Math.floor(hintsUsed),
   };
 }
 

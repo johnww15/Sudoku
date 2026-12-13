@@ -1,5 +1,9 @@
+import { gameReducer, placeHint } from './game';
 import type { GameAction, GameState } from './game';
-import { gameReducer } from './game';
+import { hintTarget } from './hints';
+
+/** Everything the game accepts: board actions plus asking for a hint. */
+export type SessionAction = GameAction | { type: 'hint'; pick: number };
 
 /** Mistakes that end the game as failed when the "3 strikes" setting is on. */
 export const STRIKE_LIMIT = 3;
@@ -20,13 +24,19 @@ export function isMistake(state: GameState, action: GameAction, solution: string
   const { selected } = state;
   if (selected === null || !Number.isInteger(action.digit)) return false;
   const cell = state.cells[selected];
-  if (!cell || cell.given || cell.value === action.digit) return false;
+  if (!cell || cell.given || cell.hint || cell.value === action.digit) return false;
   return solution[selected] !== String(action.digit);
 }
 
 /** A reducer over the board and its mistake count, bound to the puzzle's solution. */
 export function createSessionReducer(solution: string) {
-  return (session: GameSession, action: GameAction): GameSession => {
+  return (session: GameSession, action: SessionAction): GameSession => {
+    if (action.type === 'hint') {
+      const target = hintTarget(session.game, solution, action.pick);
+      if (target === null) return session;
+      const digit = Number(solution[target]);
+      return { ...session, game: placeHint(session.game, target, digit) };
+    }
     const game = gameReducer(session.game, action);
     if (action.type === 'reset') return { game, mistakes: 0 };
     const mistake = game !== session.game && isMistake(session.game, action, solution);

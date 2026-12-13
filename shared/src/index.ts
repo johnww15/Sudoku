@@ -9,6 +9,7 @@ export * from './engine/symmetry';
 export * from './fixtures/sample-puzzle';
 export * from './game';
 export * from './highlights';
+export * from './hints';
 export * from './rules';
 export * from './session';
 

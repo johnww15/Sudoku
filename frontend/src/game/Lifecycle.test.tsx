@@ -1,4 +1,4 @@
-import { SAMPLE_PUZZLE } from '@sudoku/shared';
+import { createGame, SAMPLE_PUZZLE } from '@sudoku/shared';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SETTINGS_STORAGE_KEY } from '../settings/settings';
@@ -199,5 +199,65 @@ describe('three strikes', () => {
     place(wrong);
     elapse(10_000);
     expect(screen.getByRole('alert')).toHaveTextContent('0:04');
+  });
+});
+
+describe('hints', () => {
+  function hintButton(left: number): HTMLElement {
+    return screen.getByRole('button', { name: `Hint, ${left} remaining` });
+  }
+
+  it('reveals the digit in the selected cell and shows the count going down', () => {
+    render(<Game puzzle={puzzle} solution={solution} />);
+    expect(hintButton(3)).toBeEnabled();
+    fireEvent.click(cell());
+    fireEvent.click(hintButton(3));
+    expect(cell()).toHaveAccessibleName(`Row ${row}, column ${col}, ${right}, hint`);
+    expect(hintButton(2)).toBeInTheDocument();
+  });
+
+  it('does not count as a mistake and replaces a wrong entry', () => {
+    render(<Game puzzle={puzzle} solution={solution} />);
+    place(wrong);
+    fireEvent.click(hintButton(3));
+    expect(cell()).toHaveAccessibleName(`Row ${row}, column ${col}, ${right}, hint`);
+    expect(screen.getByText('1 mistake')).toBeInTheDocument();
+  });
+
+  it('disables the button once the three hints are used', () => {
+    render(<Game puzzle={puzzle} solution={solution} />);
+    for (let left = 3; left > 0; left--) {
+      fireEvent.keyDown(window, { key: 'Escape' }); // nothing selected: the hint picks a cell
+      fireEvent.click(hintButton(left));
+    }
+    expect(hintButton(0)).toBeDisabled();
+  });
+
+  it('refuses a hint on a given cell without using one', () => {
+    render(<Game puzzle={puzzle} solution={solution} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Row 1, column 1,/ }));
+    fireEvent.click(hintButton(3));
+    expect(hintButton(3)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Pick an empty or wrong cell/);
+  });
+
+  it('locks the hint cell against erasing and overwriting', () => {
+    render(<Game puzzle={puzzle} solution={solution} />);
+    fireEvent.click(cell());
+    fireEvent.click(hintButton(3));
+    fireEvent.click(screen.getByRole('button', { name: 'Erase' }));
+    fireEvent.click(pad(wrong));
+    expect(cell()).toHaveAccessibleName(`Row ${row}, column ${col}, ${right}, hint`);
+  });
+
+  it('starts from the hints already used when resuming', () => {
+    const resumed = { ...createGame(puzzle), hintsUsed: 3 };
+    render(<Game puzzle={puzzle} solution={solution} initialState={resumed} />);
+    expect(hintButton(0)).toBeDisabled();
+  });
+
+  it('is unavailable without a solution', () => {
+    render(<Game puzzle={puzzle} />);
+    expect(hintButton(3)).toBeDisabled();
   });
 });

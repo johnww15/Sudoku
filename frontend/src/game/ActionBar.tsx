@@ -4,6 +4,9 @@ interface ActionBarProps {
   notesMode: boolean;
   canUndo: boolean;
   canRedo: boolean;
+  hintsLeft: number;
+  canHint: boolean;
+  onHint: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleNotes: () => void;
@@ -13,6 +16,9 @@ export function ActionBar({
   notesMode,
   canUndo,
   canRedo,
+  hintsLeft,
+  canHint,
+  onHint,
   onUndo,
   onRedo,
   onToggleNotes,
@@ -24,6 +30,15 @@ export function ActionBar({
       </button>
       <button type="button" className={styles.button} disabled={!canRedo} onClick={onRedo}>
         Redo
+      </button>
+      <button
+        type="button"
+        className={styles.button}
+        disabled={!canHint}
+        aria-label={`Hint, ${hintsLeft} remaining`}
+        onClick={onHint}
+      >
+        Hint <span className={styles.badge}>{hintsLeft}</span>
       </button>
       <button
         type="button"

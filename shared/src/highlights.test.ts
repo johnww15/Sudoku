@@ -152,9 +152,15 @@ describe('remainingByDigit', () => {
       value: Number(ch),
       given: true,
       notes: 0,
+      hint: false,
     }));
     expect(remainingByDigit(solved)).toEqual(new Array<number>(9).fill(0));
-    const tooMany = new Array(20).fill({ value: 7, given: false, notes: 0 }) as typeof solved;
+    const tooMany = new Array(20).fill({
+      value: 7,
+      given: false,
+      notes: 0,
+      hint: false,
+    }) as typeof solved;
     expect(remainingByDigit(tooMany)[6]).toBe(0);
   });
 });

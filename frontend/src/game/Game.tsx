@@ -4,10 +4,12 @@ import {
   createSessionReducer,
   formatElapsed,
   getHighlights,
+  HINT_LIMIT,
+  hintTarget,
   remainingByDigit,
   STRIKE_LIMIT,
 } from '@sudoku/shared';
-import type { GameAction, GameSession, GameState } from '@sudoku/shared';
+import type { GameSession, GameState, SessionAction } from '@sudoku/shared';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useSettings } from '../settings/useSettings';
@@ -23,6 +25,7 @@ import { useStopwatch } from './stopwatch';
 export interface GameProgress {
   elapsedMs: number;
   mistakes: number;
+  hintsUsed: number;
 }
 
 interface GameProps {
@@ -87,7 +90,7 @@ export function Game({
   const [paused, setPaused] = useState(false);
   // The clock starts on the first interaction, or straight away when resuming a game already under way.
   const [started, setStarted] = useState(initialElapsedMs > 0);
-  const dispatch = useCallback((action: GameAction) => {
+  const dispatch = useCallback((action: SessionAction) => {
     setStarted(true);
     rawDispatch(action);
   }, []);
@@ -102,7 +105,7 @@ export function Game({
   const over = solved || failed;
 
   const elapsedMs = useStopwatch(initialElapsedMs, started && !paused && !over && !loading);
-  const progress = { elapsedMs, mistakes };
+  const progress = { elapsedMs, mistakes, hintsUsed: state.hintsUsed };
   const progressRef = useRef(progress);
   useEffect(() => {
     progressRef.current = progress;
@@ -123,7 +126,7 @@ export function Game({
     onStateChangeRef.current = onStateChange;
   });
   useEffect(() => {
-    onStateChangeRef.current?.(state, { elapsedMs, mistakes, failed });
+    onStateChangeRef.current?.(state, { elapsedMs, mistakes, hintsUsed: state.hintsUsed, failed });
   }, [state, elapsedMs, mistakes, failed]);
 
   useEffect(() => {
@@ -198,6 +201,32 @@ export function Game({
     };
   }, [loading, paused, failed, dispatch]);
 
+  // A short notice under the title row, for when a hint is refused.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (notice === null) return;
+    const id = setTimeout(() => {
+      setNotice(null);
+    }, 3000);
+    return () => {
+      clearTimeout(id);
+    };
+  }, [notice]);
+
+  const hintsLeft = HINT_LIMIT - state.hintsUsed;
+  const canHint = solution !== undefined && hintsLeft > 0 && !over && !paused && !loading;
+  const onHint = () => {
+    if (solution === undefined) return;
+    const pick = Math.random();
+    if (hintTarget(state, solution, pick) === null) {
+      setNotice(selected === null ? 'No hint available' : 'Pick an empty or wrong cell');
+      return;
+    }
+    setNotice(null);
+    dispatch({ type: 'hint', pick });
+    if (settings.haptics && 'vibrate' in navigator) navigator.vibrate(30);
+  };
+
   const mistakeLabel =
     settings.threeStrikes && !over
       ? `Mistakes ${mistakes} of ${STRIKE_LIMIT}`
@@ -242,10 +271,11 @@ export function Game({
       <div className={styles.boardArea} inert={loading} data-loading={loading || undefined}>
         <p
           className={styles.notesBanner}
-          aria-hidden={!state.notesMode}
-          data-visible={state.notesMode}
+          role="status"
+          aria-hidden={!state.notesMode && notice === null}
+          data-visible={state.notesMode || notice !== null}
         >
-          Notes on
+          {notice ?? 'Notes on'}
         </p>
         <div className={styles.boardStack}>
           <div className={styles.boardFrame} data-hidden={paused || undefined} inert={paused}>
@@ -341,6 +371,9 @@ export function Game({
               notesMode={state.notesMode}
               canUndo={state.past.length > 0}
               canRedo={state.future.length > 0}
+              hintsLeft={hintsLeft}
+              canHint={canHint}
+              onHint={onHint}
               onUndo={() => {
                 dispatch({ type: 'undo' });
               }}

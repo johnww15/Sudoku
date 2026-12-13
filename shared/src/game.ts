@@ -2,11 +2,15 @@ import { BOARD_SIZE, CELL_COUNT, cellIndex, colOf, parsePuzzle, rowOf } from './
 import { peersOf } from './highlights';
 import { isSolved } from './rules';
 
-/** `notes` is a bitmask: bit (digit - 1) is set when that digit is pencilled in. */
+/**
+ * `notes` is a bitmask: bit (digit - 1) is set when that digit is pencilled in. `hint` marks a
+ * digit revealed by a hint: it is locked like a given, but the player may not have placed it.
+ */
 export interface Cell {
   value: number;
   given: boolean;
   notes: number;
+  hint: boolean;
 }
 
 /** One cell's change within an undoable step: its value and notes before and after. */
@@ -33,7 +37,12 @@ export interface GameState {
   past: readonly HistoryStep[];
   /** Redo stack, next redo last. Cleared by any new action. */
   future: readonly HistoryStep[];
+  /** Hints used so far. Hints are final: they are not part of the undo history. */
+  hintsUsed: number;
 }
+
+/** Hints offered per game. */
+export const HINT_LIMIT = 3;
 
 export type GameAction =
   | { type: 'select'; index: number | null }
@@ -46,7 +55,12 @@ export type GameAction =
   | { type: 'reset' };
 
 export function createGame(puzzle: string): GameState {
-  const cells = parsePuzzle(puzzle).map((value): Cell => ({ value, given: value !== 0, notes: 0 }));
+  const cells = parsePuzzle(puzzle).map((value): Cell => ({
+    value,
+    given: value !== 0,
+    notes: 0,
+    hint: false,
+  }));
   return {
     puzzle,
     cells,
@@ -55,6 +69,7 @@ export function createGame(puzzle: string): GameState {
     notesMode: false,
     past: [],
     future: [],
+    hintsUsed: 0,
   };
 }
 
@@ -80,14 +95,15 @@ function replay(state: GameState, step: HistoryStep, side: 'before' | 'after'): 
   const cells = state.cells.slice();
   for (const change of step) {
     const cell = cells[change.index];
-    if (cell) cells[change.index] = { ...cell, ...change[side] };
+    // A cell filled by a hint since this step was taken stays as the hint left it.
+    if (cell && !cell.hint) cells[change.index] = { ...cell, ...change[side] };
   }
   return withStatus({ ...state, selected: step[0]?.index ?? state.selected }, cells);
 }
 
 function change(cells: readonly Cell[], index: number, after: Partial<Cell>): CellChange | null {
   const cell = cells[index];
-  if (!cell || cell.given) return null;
+  if (!cell || cell.given || cell.hint) return null;
   const next = { value: after.value ?? cell.value, notes: after.notes ?? cell.notes };
   if (next.value === cell.value && next.notes === cell.notes) return null;
   return { index, before: { value: cell.value, notes: cell.notes }, after: next };
@@ -114,11 +130,26 @@ function setValue(state: GameState, index: number, value: number, clearPeers: bo
 
 function toggleNote(state: GameState, index: number, digit: number): GameState {
   const cell = state.cells[index];
-  if (!cell || cell.given || cell.value !== 0) return state;
+  if (!cell || cell.given || cell.hint || cell.value !== 0) return state;
   return commit(
     state,
     compact([change(state.cells, index, { notes: cell.notes ^ (1 << (digit - 1)) })]),
   );
+}
+
+/**
+ * Fills `index` with `digit` as a hint: replaces any player entry, locks the cell, clears that
+ * digit from the notes of its peers and uses up one hint. Not recorded in the undo history.
+ */
+export function placeHint(state: GameState, index: number, digit: number): GameState {
+  const cells = state.cells.slice();
+  cells[index] = { value: digit, given: false, notes: 0, hint: true };
+  const bit = 1 << (digit - 1);
+  for (const peer of peersOf(index)) {
+    const cell = cells[peer];
+    if (cell && cell.notes & bit) cells[peer] = { ...cell, notes: cell.notes & ~bit };
+  }
+  return withStatus({ ...state, selected: index, hintsUsed: state.hintsUsed + 1 }, cells);
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -217,6 +248,9 @@ export function restoreGame(puzzle: string, raw: unknown): GameState | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const data = raw as Record<string, unknown>;
   const { cells, selected, notesMode, past, future } = data;
+  // Records saved before hints existed have neither field.
+  const hintsUsed = data.hintsUsed ?? 0;
+  if (!isInt(hintsUsed, 0, HINT_LIMIT)) return null;
   if (data.puzzle !== puzzle || data.status !== 'playing') return null;
   if (!Array.isArray(cells) || cells.length !== CELL_COUNT) return null;
   if (selected !== null && !isInt(selected, 0, CELL_COUNT - 1)) return null;
@@ -234,10 +268,24 @@ export function restoreGame(puzzle: string, raw: unknown): GameState | null {
     const given = givens[i] ?? 0;
     if (typeof cell !== 'object' || cell === null) return null;
     const { value, given: isGiven, notes } = cell as Record<string, unknown>;
+    const hint = (cell as Record<string, unknown>).hint ?? false;
     if (!isInt(value, 0, BOARD_SIZE) || !isInt(notes, 0, MAX_NOTES)) return null;
     if (isGiven !== (given !== 0) || (given !== 0 && (value !== given || notes !== 0))) return null;
-    restored.push({ value, given: given !== 0, notes });
+    // A hint fills a cell with a digit and nothing else; a given is never a hint.
+    if (typeof hint !== 'boolean' || (hint && (given !== 0 || value === 0 || notes !== 0))) {
+      return null;
+    }
+    restored.push({ value, given: given !== 0, notes, hint });
   }
   if (isSolved(restored.map((c) => c.value))) return null;
-  return { puzzle, cells: restored, selected, status: 'playing', notesMode, past, future };
+  return {
+    puzzle,
+    cells: restored,
+    selected,
+    status: 'playing',
+    notesMode,
+    past,
+    future,
+    hintsUsed,
+  };
 }

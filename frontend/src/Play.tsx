@@ -10,7 +10,7 @@ import styles from './Play.module.css';
 import { PLAYED_QUERY_KEY, playPath } from './Home';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from './levels';
 import { usePlayedStore } from './played';
-import { newRecord, useRecordStore } from './records';
+import { abandonedRecord, newRecord, useRecordStore } from './records';
 import type { RecordStatus } from './records';
 import { SAVED_GAME_VERSION, useGameStore } from './saved';
 import type { GameStore, SavedGame } from './saved';
@@ -64,7 +64,6 @@ export function Play() {
           initialState: saved.state,
           elapsedMs: saved.elapsedMs,
           mistakes: saved.mistakes,
-          hintsUsed: saved.hintsUsed,
         };
       }
       const played = await store.list();
@@ -78,7 +77,7 @@ export function Play() {
       // A replay, or a repeat once the whole pool has been played, gets a fresh look.
       // Only once the new puzzle is in hand, so a failed request leaves the old game untouched.
       if (saved) {
-        await records.add(newRecord(saved, 'abandoned'));
+        await records.add(abandonedRecord(saved));
         await gameStore.clear();
       }
       const repeat = played.some((entry) => entry.id === dto.id);
@@ -97,7 +96,6 @@ export function Play() {
         initialState: undefined,
         elapsedMs: 0,
         mistakes: 0,
-        hintsUsed: 0,
       };
     },
   });
@@ -165,7 +163,6 @@ interface LoadedGame {
   initialState: GameState | undefined;
   elapsedMs: number;
   mistakes: number;
-  hintsUsed: number;
 }
 
 /** Saves the game shortly after each change, and straight away when the page is hidden or left. */
@@ -227,16 +224,9 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
   const records = useRecordStore();
   const queryClient = useQueryClient();
   const { id, number, puzzle, solution, seed, repeatNotice, initialState } = data;
-  const { elapsedMs, mistakes, hintsUsed } = data;
+  const { elapsedMs, mistakes } = data;
   const finish = (status: RecordStatus, progress: GameProgress) =>
-    records.add(
-      newRecord(
-        { id, difficulty, number, elapsedMs, mistakes, hintsUsed },
-        status,
-        progress.elapsedMs,
-        progress.mistakes,
-      ),
-    );
+    records.add(newRecord({ id, difficulty, number, ...progress }, status));
 
   const onStateChange = useSaveGame(gameStore, {
     schemaVersion: SAVED_GAME_VERSION,
@@ -246,7 +236,6 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
     seed,
     puzzle,
     solution,
-    hintsUsed,
   });
 
   const nextGame = (
