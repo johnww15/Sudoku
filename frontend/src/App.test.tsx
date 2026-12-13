@@ -4,11 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from './App';
-import { createMemoryStore, PlayedStoreContext } from './played';
-import type { PlayedPuzzle, PlayedStore } from './played';
 import { createMemoryGameStore, GameStoreContext, SAVED_GAME_VERSION } from './saved';
 import type { GameStore, SavedGame } from './saved';
-import { createMemoryRecordStore, RecordStoreContext } from './records';
+import { createMemoryRecordStore, playedPuzzles, RecordStoreContext } from './records';
 import type { GameRecord, RecordStore } from './records';
 
 const PUZZLE_ID = '11111111-1111-4111-8111-111111111111';
@@ -23,25 +21,22 @@ function puzzleResponse(number = 7, difficulty = 'hard', id = PUZZLE_ID): Respon
 
 function renderApp(
   path = '/',
-  store: PlayedStore = createMemoryStore(),
   gameStore: GameStore = createMemoryGameStore(),
   recordStore: RecordStore = createMemoryRecordStore(),
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <PlayedStoreContext.Provider value={store}>
-        <GameStoreContext.Provider value={gameStore}>
-          <RecordStoreContext.Provider value={recordStore}>
-            <MemoryRouter initialEntries={[path]}>
-              <AppRoutes />
-            </MemoryRouter>
-          </RecordStoreContext.Provider>
-        </GameStoreContext.Provider>
-      </PlayedStoreContext.Provider>
+      <GameStoreContext.Provider value={gameStore}>
+        <RecordStoreContext.Provider value={recordStore}>
+          <MemoryRouter initialEntries={[path]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </RecordStoreContext.Provider>
+      </GameStoreContext.Provider>
     </QueryClientProvider>,
   );
-  return store;
+  return recordStore;
 }
 
 const fetchMock = vi.fn<(input: string) => Promise<Response>>();
@@ -94,9 +89,12 @@ describe('home screen', () => {
   });
 
   it('asks the server to avoid puzzles already completed', async () => {
-    const played: PlayedPuzzle = { id: PUZZLE_ID, difficulty: 'hard', number: 3 };
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(9, 'hard', 'other')));
-    renderApp('/', createMemoryStore([played]));
+    renderApp(
+      '/',
+      createMemoryGameStore(),
+      createMemoryRecordStore([record({ puzzleId: PUZZLE_ID, difficulty: 'hard', number: 3 })]),
+    );
     fireEvent.click(await screen.findByRole('button', { name: /^Hard/ }));
     await screen.findByText('Puzzle #9');
     const urls = fetchMock.mock.calls.map(([url]) => decodeURIComponent(url));
@@ -139,11 +137,13 @@ describe('play screen', () => {
 
   it('records a completed puzzle and offers a disguised replay', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
-    const store = renderApp('/play?difficulty=hard');
+    const records = renderApp('/play?difficulty=hard');
     await screen.findByText('Puzzle #7');
     solveWholeBoard();
     await waitFor(async () => {
-      expect(await store.list()).toEqual([{ id: PUZZLE_ID, difficulty: 'hard', number: 7 }]);
+      expect(playedPuzzles(await records.list())).toEqual([
+        { id: PUZZLE_ID, difficulty: 'hard', number: 7 },
+      ]);
     });
     fireEvent.click(screen.getByRole('button', { name: 'Replay this puzzle' }));
     expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
@@ -183,9 +183,8 @@ function savedGame(overrides: Partial<SavedGame> = {}): SavedGame {
 describe('resuming a game', () => {
   it('keeps the same puzzle and moves after a refresh, without asking for a new puzzle', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
-    const played = createMemoryStore();
     const games = createMemoryGameStore();
-    renderApp('/play?difficulty=hard', played, games);
+    renderApp('/play?difficulty=hard', games);
     await screen.findByText('Puzzle #7');
     fireEvent.click(cell(1, 3));
     fireEvent.click(screen.getByRole('button', { name: /^4,/ }));
@@ -194,7 +193,7 @@ describe('resuming a game', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     cleanup(); // a refresh: everything in memory is gone, only the stored game remains
-    renderApp('/play?difficulty=hard', played, games);
+    renderApp('/play?difficulty=hard', games);
     expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
     expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
     expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
@@ -203,7 +202,7 @@ describe('resuming a game', () => {
 
   it('resumes the saved game for that difficulty without a request', async () => {
     const games = createMemoryGameStore(savedGame());
-    renderApp('/play?difficulty=hard', createMemoryStore(), games);
+    renderApp('/play?difficulty=hard', games);
     expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
     expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -211,14 +210,14 @@ describe('resuming a game', () => {
 
   it('starts fresh when the saved game is for another difficulty', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(2, 'easy', 'other')));
-    renderApp('/play?difficulty=easy', createMemoryStore(), createMemoryGameStore(savedGame()));
+    renderApp('/play?difficulty=easy', createMemoryGameStore(savedGame()));
     expect(await screen.findByText('Puzzle #2')).toBeInTheDocument();
     expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, empty');
   });
 
   it('resumes a replay only with the same number and disguise seed', async () => {
     const games = createMemoryGameStore(savedGame({ seed: 99 }));
-    renderApp('/play?difficulty=hard&number=7&seed=99', createMemoryStore(), games);
+    renderApp('/play?difficulty=hard&number=7&seed=99', games);
     expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -226,7 +225,7 @@ describe('resuming a game', () => {
   it('does not offer a finished game for resume', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
     const games = createMemoryGameStore();
-    renderApp('/play?difficulty=hard', createMemoryStore(), games);
+    renderApp('/play?difficulty=hard', games);
     await screen.findByText('Puzzle #7');
     solveWholeBoard();
     await waitFor(async () => {
@@ -239,7 +238,7 @@ describe('starting a game while one is in progress', () => {
   it('asks first, and cancelling keeps the saved game', async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     const games = createMemoryGameStore(savedGame());
-    renderApp('/', createMemoryStore(), games);
+    renderApp('/', games);
     fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Hard #7 is unfinished');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -250,7 +249,7 @@ describe('starting a game while one is in progress', () => {
 
   it('resumes the saved game from the prompt', async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
-    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()));
+    renderApp('/', createMemoryGameStore(savedGame()));
     fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Resume it' }));
     expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
@@ -260,7 +259,7 @@ describe('starting a game while one is in progress', () => {
 
   it('discards the saved game and starts the new one when confirmed', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(2, 'easy', 'other')));
-    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()));
+    renderApp('/', createMemoryGameStore(savedGame()));
     fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Start new game' }));
     expect(await screen.findByText('Puzzle #2')).toBeInTheDocument();
@@ -279,7 +278,7 @@ describe('starting a game while one is in progress', () => {
 describe('game lifecycle', () => {
   it('shows a Resume card with the difficulty and time played', async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
-    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()));
+    renderApp('/', createMemoryGameStore(savedGame()));
     const card = await screen.findByRole('button', { name: /^Resume/ });
     expect(card).toHaveTextContent('Hard #7');
     expect(card).toHaveTextContent('1:05');
@@ -293,7 +292,7 @@ describe('game lifecycle', () => {
   });
 
   it('restores the timer and mistakes of a resumed game', async () => {
-    renderApp('/play?difficulty=hard', createMemoryStore(), createMemoryGameStore(savedGame()));
+    renderApp('/play?difficulty=hard', createMemoryGameStore(savedGame()));
     expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
     expect(screen.getByText('1:05')).toBeInTheDocument();
     expect(screen.getByText('1 mistake')).toBeInTheDocument();
@@ -302,7 +301,7 @@ describe('game lifecycle', () => {
   it('records the old game as abandoned when a new one is started from home', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(2, 'easy', 'other')));
     const records = createMemoryRecordStore();
-    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()), records);
+    renderApp('/', createMemoryGameStore(savedGame()), records);
     fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Start new game' }));
     await screen.findByText('Puzzle #2');
@@ -321,7 +320,7 @@ describe('game lifecycle', () => {
   it('keeps no record when the prompt is cancelled', async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     const records = createMemoryRecordStore();
-    renderApp('/', createMemoryStore(), createMemoryGameStore(savedGame()), records);
+    renderApp('/', createMemoryGameStore(savedGame()), records);
     fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(await records.list()).toEqual([]);
@@ -331,7 +330,7 @@ describe('game lifecycle', () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(2, 'easy', 'other')));
     const records = createMemoryRecordStore();
     const games = createMemoryGameStore(savedGame());
-    renderApp('/play?difficulty=easy', createMemoryStore(), games, records);
+    renderApp('/play?difficulty=easy', games, records);
     await screen.findByText('Puzzle #2');
     await waitFor(async () => {
       expect(await records.list()).toHaveLength(1);
@@ -342,7 +341,7 @@ describe('game lifecycle', () => {
   it('records a completed game with its time and mistakes', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
     const records = createMemoryRecordStore();
-    renderApp('/play?difficulty=hard', createMemoryStore(), createMemoryGameStore(), records);
+    renderApp('/play?difficulty=hard', createMemoryGameStore(), records);
     await screen.findByText('Puzzle #7');
     solveWholeBoard();
     await waitFor(async () => {
@@ -358,7 +357,7 @@ describe('game lifecycle', () => {
   it('saves the timer and mistakes with the game', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
     const games = createMemoryGameStore();
-    renderApp('/play?difficulty=hard', createMemoryStore(), games);
+    renderApp('/play?difficulty=hard', games);
     await screen.findByText('Puzzle #7');
     fireEvent.click(cell(1, 3));
     const wrong = SAMPLE_PUZZLE.solution[2] === '9' ? '1' : '9';
@@ -370,10 +369,9 @@ describe('game lifecycle', () => {
 
   it('keeps the hints used across a refresh and records them when the game ends', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
-    const played = createMemoryStore();
     const games = createMemoryGameStore();
     const records = createMemoryRecordStore();
-    renderApp('/play?difficulty=hard', played, games, records);
+    renderApp('/play?difficulty=hard', games, records);
     await screen.findByText('Puzzle #7');
     fireEvent.click(cell(1, 3));
     fireEvent.click(screen.getByRole('button', { name: /^Hint,/ }));
@@ -381,7 +379,7 @@ describe('game lifecycle', () => {
     expect(cell(1, 3)).toHaveAccessibleName(/, hint$/);
 
     cleanup(); // a refresh
-    renderApp('/play?difficulty=hard', played, games, records);
+    renderApp('/play?difficulty=hard', games, records);
     await screen.findByText('Puzzle #7');
     expect(screen.getByRole('button', { name: 'Hint, 2 remaining' })).toBeInTheDocument();
     expect(cell(1, 3)).toHaveAccessibleName(/, hint$/);
@@ -405,7 +403,7 @@ describe('game lifecycle', () => {
       state: { ...saved.state, hintsUsed: 2 },
     };
     const records = createMemoryRecordStore();
-    renderApp('/', createMemoryStore(), createMemoryGameStore(hinted), records);
+    renderApp('/', createMemoryGameStore(hinted), records);
     fireEvent.click(screen.getByRole('button', { name: /^Easy/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Start new game' }));
     await screen.findByText('Puzzle #2');
@@ -436,7 +434,7 @@ function record(patch: Partial<GameRecord> = {}): GameRecord {
 describe('completion screen', () => {
   async function finishGame(records = createMemoryRecordStore(), withHint = false) {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
-    renderApp('/play?difficulty=hard', createMemoryStore(), createMemoryGameStore(), records);
+    renderApp('/play?difficulty=hard', createMemoryGameStore(), records);
     await screen.findByText('Puzzle #7');
     if (withHint) {
       fireEvent.click(cell(1, 3));
@@ -500,7 +498,7 @@ describe('stats page', () => {
       record({ status: 'abandoned', elapsedMs: 5000 }),
       record({ status: 'failed', difficulty: 'easy' }),
     ]);
-    renderApp('/stats', createMemoryStore(), createMemoryGameStore(), records);
+    renderApp('/stats', createMemoryGameStore(), records);
     await screen.findByRole('heading', { name: 'Summary' });
     const value = (label: string) => screen.getByText(label).nextSibling?.textContent;
     expect(value('Played')).toBe('4');
@@ -523,12 +521,7 @@ describe('stats page', () => {
         hintFree: i !== 0,
       }),
     );
-    renderApp(
-      '/stats',
-      createMemoryStore(),
-      createMemoryGameStore(),
-      createMemoryRecordStore(many),
-    );
+    renderApp('/stats', createMemoryGameStore(), createMemoryRecordStore(many));
     const list = await screen.findByRole('list', { name: 'Recent games' });
     expect(list.children).toHaveLength(60);
     expect(list.children[0]).toHaveTextContent('Hard #1');

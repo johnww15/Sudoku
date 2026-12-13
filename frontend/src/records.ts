@@ -4,6 +4,9 @@ import { get, set } from 'idb-keyval';
 import { createContext, useContext } from 'react';
 import type { SavedGame } from './saved';
 
+/** Query key for the list of game records. */
+export const RECORDS_QUERY_KEY = ['records'] as const;
+
 export type RecordStatus = 'completed' | 'abandoned' | 'failed';
 
 /** One finished (or given up) game. SUD-011 builds history and statistics on these. */
@@ -20,6 +23,26 @@ export interface GameRecord {
   hintFree: boolean;
   /** When the game ended, in milliseconds since the epoch. */
   endedAt: number;
+}
+
+/** A puzzle the player has completed, as used to avoid serving it again. */
+export interface PlayedPuzzle {
+  id: string;
+  difficulty: Difficulty;
+  number: number;
+}
+
+/** Puzzles completed at least once, oldest first, each listed once at its latest completion. */
+export function playedPuzzles(records: readonly GameRecord[]): PlayedPuzzle[] {
+  const latest = new Map<string, GameRecord>();
+  for (const record of records) {
+    if (record.status !== 'completed') continue;
+    const seen = latest.get(record.puzzleId);
+    if (!seen || record.endedAt >= seen.endedAt) latest.set(record.puzzleId, record);
+  }
+  return [...latest.values()]
+    .sort((a, b) => a.endedAt - b.endedAt)
+    .map(({ puzzleId, difficulty, number }) => ({ id: puzzleId, difficulty, number }));
 }
 
 /** Games that are no longer in progress on this device, oldest first. */

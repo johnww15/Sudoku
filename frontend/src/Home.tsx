@@ -7,12 +7,10 @@ import { useNavigate } from 'react-router';
 import { ApiStatus } from './ApiStatus';
 import styles from './Home.module.css';
 import { LEVEL_INFO, randomSeed } from './levels';
-import { usePlayedStore } from './played';
-import { abandonedRecord, useRecordStore } from './records';
+import { abandonedRecord, playedPuzzles, RECORDS_QUERY_KEY, useRecordStore } from './records';
 import { useGameStore } from './saved';
 import type { SavedGame } from './saved';
 
-export const PLAYED_QUERY_KEY = ['played'] as const;
 export const SAVED_QUERY_KEY = ['saved-game'] as const;
 
 export function playPath(difficulty: Difficulty, number?: number, seed?: number): string {
@@ -24,7 +22,6 @@ export function playPath(difficulty: Difficulty, number?: number, seed?: number)
 
 export function Home() {
   const navigate = useNavigate();
-  const store = usePlayedStore();
   const gameStore = useGameStore();
   const records = useRecordStore();
   const resumable = useQuery({
@@ -33,7 +30,12 @@ export function Home() {
     gcTime: 0,
   });
   const inProgress = resumable.data;
-  const played = useQuery({ queryKey: PLAYED_QUERY_KEY, queryFn: () => store.list() });
+  const played = useQuery({
+    queryKey: RECORDS_QUERY_KEY,
+    queryFn: () => records.list(),
+    select: playedPuzzles,
+    gcTime: 0,
+  });
   const last = played.data?.at(-1);
 
   const [goDifficulty, setGoDifficulty] = useState<Difficulty>('easy');
