@@ -12,6 +12,7 @@ export * from './highlights';
 export * from './hints';
 export * from './rules';
 export * from './session';
+export * from './stats';
 
 export const APP_NAME = 'Sudoku';
 

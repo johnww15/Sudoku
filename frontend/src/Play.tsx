@@ -1,9 +1,10 @@
-import { disguisePuzzle } from '@sudoku/shared';
-import type { Difficulty, GameState } from '@sudoku/shared';
+import { disguisePuzzle, personalBests } from '@sudoku/shared';
+import type { Difficulty, GameState, PersonalBests } from '@sudoku/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { fetchNewPuzzle, fetchPuzzleByNumber } from './api';
+import { Completion } from './Completion';
 import { Game } from './game/Game';
 import type { GameProgress } from './game/Game';
 import styles from './Play.module.css';
@@ -11,7 +12,8 @@ import { PLAYED_QUERY_KEY, playPath } from './Home';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from './levels';
 import { usePlayedStore } from './played';
 import { abandonedRecord, newRecord, useRecordStore } from './records';
-import type { RecordStatus } from './records';
+import type { GameRecord, RecordStatus } from './records';
+import { RECORDS_QUERY_KEY } from './Stats';
 import { SAVED_GAME_VERSION, useGameStore } from './saved';
 import type { GameStore, SavedGame } from './saved';
 
@@ -225,8 +227,13 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
   const queryClient = useQueryClient();
   const { id, number, puzzle, solution, seed, repeatNotice, initialState } = data;
   const { elapsedMs, mistakes } = data;
-  const finish = (status: RecordStatus, progress: GameProgress) =>
-    records.add(newRecord({ id, difficulty, number, ...progress }, status));
+  const finish = async (status: RecordStatus, progress: GameProgress): Promise<GameRecord> => {
+    const record = newRecord({ id, difficulty, number, ...progress }, status);
+    await records.add(record);
+    return record;
+  };
+  // Set once a win has been recorded; shows the completion screen in place of the board.
+  const [result, setResult] = useState<{ record: GameRecord; bests: PersonalBests } | null>(null);
 
   const onStateChange = useSaveGame(gameStore, {
     schemaVersion: SAVED_GAME_VERSION,
@@ -257,6 +264,19 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
     </div>
   );
 
+  if (result) {
+    return (
+      <Completion
+        record={result.record}
+        bests={result.bests}
+        onNewGame={() => void navigate(playPath(difficulty))}
+        onReplay={() => void navigate(playPath(difficulty, number, randomSeed()))}
+        onHome={() => void navigate('/')}
+        onStats={() => void navigate('/stats')}
+      />
+    );
+  }
+
   return (
     <>
       <Game
@@ -270,10 +290,15 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
         caption={`Puzzle #${number}`}
         onHome={() => void navigate('/')}
         onSolved={(progress) => {
-          void finish('completed', progress);
-          void store
-            .add({ id, difficulty, number })
-            .then(() => queryClient.invalidateQueries({ queryKey: PLAYED_QUERY_KEY }));
+          void (async () => {
+            // Judge the result against the games played before it, then record it.
+            const previous = await records.list();
+            const record = await finish('completed', progress);
+            await store.add({ id, difficulty, number });
+            await queryClient.invalidateQueries({ queryKey: PLAYED_QUERY_KEY });
+            await queryClient.invalidateQueries({ queryKey: RECORDS_QUERY_KEY });
+            setResult({ record, bests: personalBests(previous, record) });
+          })();
         }}
         onFailed={(progress) => {
           void finish('failed', progress);

@@ -9,7 +9,7 @@ import type { PlayedPuzzle, PlayedStore } from './played';
 import { createMemoryGameStore, GameStoreContext, SAVED_GAME_VERSION } from './saved';
 import type { GameStore, SavedGame } from './saved';
 import { createMemoryRecordStore, RecordStoreContext } from './records';
-import type { RecordStore } from './records';
+import type { GameRecord, RecordStore } from './records';
 
 const PUZZLE_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -414,5 +414,132 @@ describe('game lifecycle', () => {
       hintsUsed: 2,
       hintFree: false,
     });
+  });
+});
+
+function record(patch: Partial<GameRecord> = {}): GameRecord {
+  return {
+    id: `r${Math.random()}`,
+    puzzleId: 'p',
+    difficulty: 'hard',
+    number: 3,
+    status: 'completed',
+    elapsedMs: 600_000,
+    mistakes: 0,
+    hintsUsed: 0,
+    hintFree: true,
+    endedAt: Date.now(),
+    ...patch,
+  };
+}
+
+describe('completion screen', () => {
+  async function finishGame(records = createMemoryRecordStore(), withHint = false) {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
+    renderApp('/play?difficulty=hard', createMemoryStore(), createMemoryGameStore(), records);
+    await screen.findByText('Puzzle #7');
+    if (withHint) {
+      fireEvent.click(cell(1, 3));
+      fireEvent.click(screen.getByRole('button', { name: /^Hint,/ }));
+    }
+    solveWholeBoard();
+    return screen.findByRole('heading', { name: 'Solved!' });
+  }
+
+  it('shows the result with a first-win and hint-free badge', async () => {
+    await finishGame();
+    expect(screen.getByText('Hard #7')).toBeInTheDocument();
+    expect(screen.getByText('Hint-free')).toBeInTheDocument();
+    expect(screen.getByText('First Hard win')).toBeInTheDocument();
+    expect(screen.getByText('Mistakes').nextSibling).toHaveTextContent('None');
+    expect(screen.getByRole('button', { name: 'New game' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('shows the hints used and no hint-free badge when a hint was taken', async () => {
+    await finishGame(createMemoryRecordStore(), true);
+    expect(screen.queryByText('Hint-free')).not.toBeInTheDocument();
+    expect(screen.getByText('1 hint used')).toBeInTheDocument();
+  });
+
+  it('flags a new best time and a new hint-free best', async () => {
+    const records = createMemoryRecordStore([
+      record({ elapsedMs: 3_600_000 }),
+      record({ elapsedMs: 3_000_000, hintsUsed: 2, hintFree: false }),
+    ]);
+    await finishGame(records);
+    expect(screen.getByText('New best time')).toBeInTheDocument();
+    expect(screen.getByText('New hint-free best')).toBeInTheDocument();
+    expect(screen.queryByText('First Hard win')).not.toBeInTheDocument();
+  });
+
+  it('does not flag a best time that was not beaten', async () => {
+    await finishGame(createMemoryRecordStore([record({ elapsedMs: 0 })]));
+    expect(screen.queryByText('New best time')).not.toBeInTheDocument();
+  });
+
+  it('goes home and to the stats page', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    await finishGame();
+    fireEvent.click(screen.getByRole('button', { name: 'View stats' }));
+    expect(await screen.findByRole('heading', { name: 'Stats' })).toBeInTheDocument();
+  });
+});
+
+describe('stats page', () => {
+  it('shows an empty state for a new player', async () => {
+    renderApp('/stats');
+    expect(await screen.findByText('No games yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('summarises the records, counting abandoned games as played but not won', async () => {
+    const records = createMemoryRecordStore([
+      record({ elapsedMs: 125_000 }),
+      record({ elapsedMs: 95_000, hintsUsed: 1, hintFree: false }),
+      record({ status: 'abandoned', elapsedMs: 5000 }),
+      record({ status: 'failed', difficulty: 'easy' }),
+    ]);
+    renderApp('/stats', createMemoryStore(), createMemoryGameStore(), records);
+    await screen.findByRole('heading', { name: 'Summary' });
+    const value = (label: string) => screen.getByText(label).nextSibling?.textContent;
+    expect(value('Played')).toBe('4');
+    expect(value('Won')).toBe('2');
+    expect(value('Win rate')).toBe('50%');
+    expect(value('Streak')).toBe('1');
+
+    const hard = screen.getByRole('row', { name: /Hard/ });
+    expect(hard).toHaveTextContent('2:05'); // best hint-free
+    expect(hard).toHaveTextContent('1:35'); // best overall
+    expect(screen.getByRole('row', { name: /Easy/ })).not.toHaveTextContent(/\d:\d\d/);
+  });
+
+  it('lists recent games with their hints and keeps long histories in a scrolling list', async () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      record({
+        number: i + 1,
+        endedAt: Date.now() - i * 1000,
+        hintsUsed: i === 0 ? 2 : 0,
+        hintFree: i !== 0,
+      }),
+    );
+    renderApp(
+      '/stats',
+      createMemoryStore(),
+      createMemoryGameStore(),
+      createMemoryRecordStore(many),
+    );
+    const list = await screen.findByRole('list', { name: 'Recent games' });
+    expect(list.children).toHaveLength(60);
+    expect(list.children[0]).toHaveTextContent('Hard #1');
+    expect(list.children[0]).toHaveTextContent('Won, 2 hints');
+    expect(list.children[1]).toHaveTextContent('Won, hint-free');
+  });
+
+  it('is reachable from the home screen', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
+    expect(await screen.findByRole('heading', { name: 'Stats' })).toBeInTheDocument();
   });
 });
