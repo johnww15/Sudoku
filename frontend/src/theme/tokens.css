@@ -1,0 +1,105 @@
+/* Generated from shared/src/theme.ts by `npm run theme:build`. Do not edit by hand. */
+
+:root {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --text: #1c1c1e;
+  --text-muted: #636366;
+  --cell-bg: #ffffff;
+  --cell-peer: #eef2f9;
+  --cell-same: #dbe8ff;
+  --cell-selected: #bcd7ff;
+  --line: #c7c7cc;
+  --line-strong: #1c1c1e;
+  --digit-given: #1c1c1e;
+  --digit-player: #1450b4;
+  --digit-hint: #6b2fa6;
+  --digit-error: #b00e28;
+  --note-text: #48484a;
+  --accent: #1a5fd0;
+  --accent-text: #ffffff;
+  --key-bg: #e3e3e8;
+  --key-text: #1c1c1e;
+  --focus-ring: #1a5fd0;
+  --shadow: rgb(0 0 0 / 0.25);
+  --theme-color: #f2f2f7;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --text: #f2f2f7;
+  --text-muted: #9a9a9f;
+  --cell-bg: #1c1c1e;
+  --cell-peer: #26272b;
+  --cell-same: #26334d;
+  --cell-selected: #1d4478;
+  --line: #48484a;
+  --line-strong: #d1d1d6;
+  --digit-given: #f2f2f7;
+  --digit-player: #8ab6ff;
+  --digit-hint: #cfa9ff;
+  --digit-error: #ff9a9a;
+  --note-text: #b4b4ba;
+  --accent: #4d8dff;
+  --accent-text: #000000;
+  --key-bg: #2c2c2e;
+  --key-text: #f2f2f7;
+  --focus-ring: #4d8dff;
+  --shadow: rgb(0 0 0 / 0.5);
+  --theme-color: #000000;
+}
+
+:root[data-theme='high-contrast'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text: #000000;
+  --text-muted: #3a3a3c;
+  --cell-bg: #ffffff;
+  --cell-peer: #ececec;
+  --cell-same: #ffe27a;
+  --cell-selected: #8fbaff;
+  --line: #595959;
+  --line-strong: #000000;
+  --digit-given: #000000;
+  --digit-player: #0000c8;
+  --digit-hint: #5b0aa8;
+  --digit-error: #8a0019;
+  --note-text: #1c1c1e;
+  --accent: #0000c8;
+  --accent-text: #ffffff;
+  --key-bg: #d6d6d6;
+  --key-text: #000000;
+  --focus-ring: #0000c8;
+  --shadow: rgb(0 0 0 / 0.5);
+  --theme-color: #ffffff;
+}
+
+:root[data-theme='amoled'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0c0c0d;
+  --text: #f2f2f7;
+  --text-muted: #9a9a9f;
+  --cell-bg: #000000;
+  --cell-peer: #131418;
+  --cell-same: #1d2c49;
+  --cell-selected: #244575;
+  --line: #3a3a3c;
+  --line-strong: #c7c7cc;
+  --digit-given: #f2f2f7;
+  --digit-player: #8ab6ff;
+  --digit-hint: #cfa9ff;
+  --digit-error: #ff9a9a;
+  --note-text: #b4b4ba;
+  --accent: #4d8dff;
+  --accent-text: #000000;
+  --key-bg: #1a1a1c;
+  --key-text: #f2f2f7;
+  --focus-ring: #4d8dff;
+  --shadow: rgb(0 0 0 / 0.7);
+  --theme-color: #000000;
+}

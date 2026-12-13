@@ -236,6 +236,7 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
         heading={LEVEL_INFO[difficulty].label}
         caption={`Puzzle #${number}`}
         onHome={() => void navigate('/')}
+        onOpenSettings={() => void navigate('/settings')}
         onSolved={(progress) => {
           void (async () => {
             // Judge the result against the games played before it, then record it.

@@ -1,3 +1,4 @@
+import { GameplayOptions } from '../settings/GameplayOptions';
 import type { Settings } from '../settings/settings';
 import styles from './SettingsPanel.module.css';
 
@@ -6,9 +7,11 @@ interface SettingsPanelProps {
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
   onClose: () => void;
+  /** Opens the full settings screen (themes, display options). Hidden when not provided. */
+  onOpenAll?: () => void;
 }
 
-export function SettingsPanel({ id, settings, onChange, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ id, settings, onChange, onClose, onOpenAll }: SettingsPanelProps) {
   return (
     <div
       id={id}
@@ -22,66 +25,16 @@ export function SettingsPanel({ id, settings, onChange, onClose }: SettingsPanel
         }
       }}
     >
-      <label className={styles.option}>
-        <input
-          type="checkbox"
-          checked={settings.peerHighlight}
-          onChange={(event) => {
-            onChange({ peerHighlight: event.target.checked });
-          }}
-        />
-        <span>Highlight row, column and box</span>
-      </label>
-      <label className={styles.option}>
-        <input
-          type="checkbox"
-          checked={settings.conflictHighlight}
-          onChange={(event) => {
-            onChange({ conflictHighlight: event.target.checked });
-          }}
-        />
-        <span>Mark conflicts</span>
-      </label>
-      <label className={styles.option}>
-        <input
-          type="checkbox"
-          checked={settings.digitFirst}
-          onChange={(event) => {
-            onChange({ digitFirst: event.target.checked });
-          }}
-        />
-        <span>Digit-first input (pick a number, then tap cells)</span>
-      </label>
-      <label className={styles.option}>
-        <input
-          type="checkbox"
-          checked={settings.clearPeerNotes}
-          onChange={(event) => {
-            onChange({ clearPeerNotes: event.target.checked });
-          }}
-        />
-        <span>Clear matching notes when placing a digit</span>
-      </label>
-      <label className={styles.option}>
-        <input
-          type="checkbox"
-          checked={settings.threeStrikes}
-          onChange={(event) => {
-            onChange({ threeStrikes: event.target.checked });
-          }}
-        />
-        <span>Three strikes: the game ends after the third mistake</span>
-      </label>
-      <label className={styles.option}>
-        <input
-          type="checkbox"
-          checked={settings.haptics}
-          onChange={(event) => {
-            onChange({ haptics: event.target.checked });
-          }}
-        />
-        <span>Vibrate on a mistake</span>
-      </label>
+      <GameplayOptions
+        settings={settings}
+        onChange={onChange}
+        optionClassName={styles.option ?? ''}
+      />
+      {onOpenAll && (
+        <button type="button" className={styles.more} onClick={onOpenAll}>
+          Theme and display settings
+        </button>
+      )}
     </div>
   );
 }

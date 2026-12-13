@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Home } from './Home';
 import { Play } from './Play';
+import { SettingsPage } from './SettingsPage';
 import { Stats } from './Stats';
+import { useApplySettings } from './theme/useApplySettings';
 
 export function AppRoutes() {
   return (
@@ -10,6 +12,7 @@ export function AppRoutes() {
       <Route path="/" element={<Home />} />
       <Route path="/play" element={<Play />} />
       <Route path="/stats" element={<Stats />} />
+      <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
@@ -18,6 +21,7 @@ export function AppRoutes() {
 const queryClient = new QueryClient();
 
 export function App() {
+  useApplySettings();
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

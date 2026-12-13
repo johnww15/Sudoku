@@ -536,3 +536,31 @@ describe('stats page', () => {
     expect(await screen.findByRole('heading', { name: 'Stats' })).toBeInTheDocument();
   });
 });
+
+describe('settings screen routes', () => {
+  it('opens from the home screen and goes back', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'AMOLED black' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('button', { name: /^Easy/ })).toBeInTheDocument();
+  });
+
+  it('opens from the in-game panel and keeps the game', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(7, 'hard')));
+    const games = createMemoryGameStore();
+    renderApp('/play?difficulty=hard', games);
+    await screen.findByText('Puzzle #7');
+    fireEvent.click(cell(1, 3));
+    fireEvent.click(screen.getByRole('button', { name: /^4,/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Theme and display settings' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect((await games.load())?.state.cells[2]?.value).toBe(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('Puzzle #7')).toBeInTheDocument();
+    expect(cell(1, 3)).toHaveAccessibleName('Row 1, column 3, 4');
+  });
+});
