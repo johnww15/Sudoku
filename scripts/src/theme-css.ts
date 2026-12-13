@@ -1,0 +1,10 @@
+import { renderThemeCss } from '@sudoku/shared';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Writes the design tokens in `shared/src/theme.ts` out as the stylesheet the frontend loads. */
+const target = fileURLToPath(new URL('../../frontend/src/theme/tokens.css', import.meta.url));
+mkdirSync(dirname(target), { recursive: true });
+writeFileSync(target, renderThemeCss());
+console.log(`Wrote ${target}`);

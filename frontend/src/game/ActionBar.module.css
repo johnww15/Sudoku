@@ -36,7 +36,7 @@
 }
 
 .button:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -57,7 +57,7 @@
 }
 
 .switchRow:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -90,9 +90,11 @@
   transform: translateX(1rem);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .track,
-  .thumb {
-    transition: none;
-  }
+/* Left-handed mode: the buttons run right to left; each keeps its own text direction. */
+:global(:root[data-hand='left']) .bar {
+  direction: rtl;
+}
+
+:global(:root[data-hand='left']) .bar > * {
+  direction: ltr;
 }

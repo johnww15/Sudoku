@@ -23,7 +23,7 @@
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: var(--cell-bg);
-  font-size: 6cqi;
+  font-size: calc(6cqi * var(--digit-scale, 1));
   line-height: 1;
   cursor: pointer;
 }
@@ -49,12 +49,6 @@
   from {
     background: var(--cell-selected);
     transform: scale(1.12);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hint {
-    animation: none;
   }
 }
 
@@ -98,7 +92,7 @@
 
 .cell:focus-visible {
   position: relative;
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: -3px;
 }
 

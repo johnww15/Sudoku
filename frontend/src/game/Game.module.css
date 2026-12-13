@@ -52,7 +52,7 @@
 
 .homeButton:focus-visible,
 .settingsButton:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -127,7 +127,7 @@
 }
 
 .pauseButton:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -137,7 +137,7 @@
 
 .boardStack {
   display: grid;
-  width: min(100%, var(--board-size, 100%));
+  width: calc(min(100%, var(--board-size, 100%)) * var(--board-scale, 1));
 }
 
 .boardStack > * {
@@ -162,7 +162,7 @@
 }
 
 .pausedCover:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: -3px;
 }
 
@@ -205,7 +205,7 @@
 }
 
 .again:focus-visible {
-  outline: 3px solid var(--text);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -291,8 +291,38 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .boardArea[data-loading] {
-    animation: none;
+/* Left-handed mode mirrors the layout: header buttons swap sides, the status row and the action
+   bar read right to left, and in landscape the controls move to the left of the board. */
+:global(:root[data-hand='left']) .homeButton {
+  right: 0;
+  left: auto;
+}
+
+:global(:root[data-hand='left']) .settingsButton {
+  right: auto;
+  left: 0;
+}
+
+:global(:root[data-hand='left']) .status {
+  flex-direction: row-reverse;
+}
+
+@media (orientation: landscape) and (min-width: 700px) {
+  :global(:root[data-hand='left']) .game {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    grid-template-areas:
+      'header header'
+      'controls board';
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :global(:root[data-hand='left']) .game {
+    grid-template-areas: 'controls board';
+  }
+
+  :global(:root[data-hand='left']) .header {
+    right: auto;
+    left: 0.5rem;
   }
 }

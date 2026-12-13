@@ -50,6 +50,8 @@ interface GameProps {
    */
   onStateChange?: (state: GameState, progress: GameProgress & { failed: boolean }) => void;
   onHome?: () => void;
+  /** Opens the full settings screen from the in-game settings panel. */
+  onOpenSettings?: () => void;
   /** Called once when the board becomes solved. */
   onSolved?: (progress: GameProgress) => void;
   /** Called once when the third mistake ends the game (only with the three-strikes setting on). */
@@ -73,6 +75,7 @@ export function Game({
   initialMistakes = 0,
   onStateChange,
   onHome,
+  onOpenSettings,
   onSolved,
   onFailed,
   solvedActions,
@@ -265,6 +268,7 @@ export function Game({
           onClose={() => {
             setSettingsOpen(false);
           }}
+          onOpenAll={onOpenSettings}
         />
       )}
 

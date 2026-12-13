@@ -133,6 +133,16 @@ Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&
 - **Repeats:** puzzles finished on this device are sent as `exclude` so new games do not repeat them. If a player has finished every puzzle of a level, repeats are served in disguise with a short notice. Replaying a finished puzzle always goes through `disguisePuzzle` with a random seed kept in the URL, so reloading shows the same view.
 - **Errors:** a crash while rendering shows a "Something went wrong" panel (Reload, Home) instead of a blank page.
 
+### Themes and settings
+
+Every colour comes from a design token. The tokens live in one typed object, `THEMES` in `shared/src/theme.ts`, for four themes: Light, Dark, High contrast and AMOLED black (plus System, which follows the device and changes live). Settings (`/settings`, also reachable from Home and from the in-game panel) cover Appearance (theme), Gameplay (highlights, digit-first, notes, three strikes, vibration) and Display (board size, digit size, left-handed layout, motion).
+
+- **Changing a token:** edit `shared/src/theme.ts`, then run `npm run theme:build`. It regenerates `frontend/src/theme/tokens.css`; a test fails if the file is out of date. No component style may contain a colour literal (a test scans every stylesheet), only `var(--token)`.
+- **Contrast:** `shared/src/theme.test.ts` checks every theme: AA text contrast for digits, notes and conflicts on every cell state, 3:1 for the highlight ring and focus ring, and that peer, same-number and selected cells stay distinguishable and get stronger in that order. Same-number cells also use a dashed outline and the selected cell a solid ring, so colour is never the only cue.
+- **No flash:** `frontend/vite.config.ts` puts a small script in the page head (`renderPrePaintScript`) that sets `data-theme` and the browser `theme-color` from the stored setting before the first paint. If a Content-Security-Policy is added later, this inline script needs a hash or nonce.
+- **Left-handed layout** mirrors the header buttons, the status row and the action bar, and in landscape puts the controls to the left of the board. The number pad keeps its order.
+- **Settings store:** `sudoku.settings` is versioned (`SETTINGS_VERSION`, currently 2). A version 1 record is read and the new options take their defaults.
+
 ### Data kept on the device
 
 Everything below lives in the browser (IndexedDB through `idb-keyval`, falling back to memory where it is unavailable, plus `localStorage` for settings). Nothing is sent to the server yet.

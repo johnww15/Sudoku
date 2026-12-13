@@ -9,8 +9,8 @@
   padding: 0.5rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
-  background: var(--cell-bg);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25);
+  background: var(--surface);
+  box-shadow: 0 0.5rem 1.5rem var(--shadow);
 }
 
 .option {
@@ -27,4 +27,21 @@
   width: 1.5rem;
   height: 1.5rem;
   accent-color: var(--accent);
+}
+
+.more {
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.more:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
 }

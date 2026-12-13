@@ -1,46 +1,4 @@
-:root {
-  color-scheme: light dark;
-
-  --bg: #f2f2f7;
-  --text: #1c1c1e;
-  --text-muted: #6c6c70;
-  --cell-bg: #ffffff;
-  --cell-peer: #eef2f9;
-  --cell-same: #dbe8ff;
-  --cell-selected: #bcd7ff;
-  --line: #c7c7cc;
-  --line-strong: #1c1c1e;
-  --digit-given: #1c1c1e;
-  --digit-player: #1a5fd0;
-  --digit-hint: #7a3db8;
-  --digit-error: #c8102e;
-  --accent: #1a5fd0;
-  --accent-text: #ffffff;
-  --key-bg: #e3e3e8;
-  --key-text: #1c1c1e;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --text: #f2f2f7;
-    --text-muted: #8e8e93;
-    --cell-bg: #1c1c1e;
-    --cell-peer: #26272b;
-    --cell-same: #31405c;
-    --cell-selected: #2f4f80;
-    --line: #48484a;
-    --line-strong: #d1d1d6;
-    --digit-given: #f2f2f7;
-    --digit-player: #6fa8ff;
-    --digit-hint: #c39bff;
-    --digit-error: #ff6b6b;
-    --accent: #4d8dff;
-    --accent-text: #000000;
-    --key-bg: #2c2c2e;
-    --key-text: #f2f2f7;
-  }
-}
+@import './theme/tokens.css';
 
 *,
 *::before,
@@ -66,4 +24,12 @@ button {
   font: inherit;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Reduced motion: set on the root from the Motion setting, or from the device when it is "system". */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
 }

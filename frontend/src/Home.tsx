@@ -188,6 +188,9 @@ export function Home() {
       <button type="button" className={styles.secondary} onClick={() => void navigate('/stats')}>
         Stats
       </button>
+      <button type="button" className={styles.secondary} onClick={() => void navigate('/settings')}>
+        Settings
+      </button>
 
       <ApiStatus />
     </main>
