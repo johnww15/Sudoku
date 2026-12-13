@@ -120,3 +120,37 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+.unlocked {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.unlockedTitle {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.unlockedList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unlockedList li {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.unlockedList span {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}

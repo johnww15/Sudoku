@@ -1,3 +1,4 @@
+export * from './achievements';
 export * from './board';
 export * from './engine/bits';
 export * from './engine/generator';

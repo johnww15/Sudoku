@@ -1,4 +1,5 @@
 import { resolveTheme, THEMES } from '@sudoku/shared';
+import type { ThemeId } from '@sudoku/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 import { BOARD_SCALE_FACTOR, DIGIT_SCALE_FACTOR } from '../settings/settings';
 import type { Settings } from '../settings/settings';
@@ -42,6 +43,13 @@ export function applySettings(
     document.head.append(meta);
   }
   meta.content = THEMES[theme].tokens['theme-color'];
+}
+
+/** The theme actually showing: the chosen one, or light/dark when the setting is System. */
+export function useResolvedTheme(): ThemeId {
+  const [settings] = useSettings();
+  const dark = useMediaQuery('(prefers-color-scheme: dark)');
+  return resolveTheme(settings.theme, dark);
 }
 
 /** Keeps the page in step with the settings and with the device's dark mode and motion setting. */
