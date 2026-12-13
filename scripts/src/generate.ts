@@ -12,7 +12,9 @@ import {
 } from '@sudoku/shared';
 import type { Difficulty } from '@sudoku/shared';
 import { sql } from 'drizzle-orm';
+import { appendFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { POOL_MINIMUM, POOL_TARGETS } from './pool-config';
 
 /**
  * How many givens to aim for per difficulty. Sparser puzzles are much more likely to need advanced
@@ -33,6 +35,7 @@ const USAGE = [
   '',
   '  --count <n>            Insert n new puzzles per difficulty (default 100)',
   '  --top-up-to <n>        Instead, insert enough to reach n stored puzzles per difficulty',
+  '  --use-targets          Top each difficulty up to its target in pool-config.ts; exit 1 if any pool ends below the minimum',
   '  --max-seconds <n>      Stop a difficulty after n seconds (default 900)',
   '  --seed <n>             Random seed (default: from the clock)',
   '  --dry-run              Generate and report, but write nothing to the database',
@@ -44,6 +47,7 @@ const { values } = parseArgs({
     difficulty: { type: 'string' },
     count: { type: 'string' },
     'top-up-to': { type: 'string' },
+    'use-targets': { type: 'boolean', default: false },
     'max-seconds': { type: 'string' },
     seed: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
@@ -72,6 +76,8 @@ if (levels.some((level) => !DIFFICULTY_ORDER.includes(level))) {
 const countArg = positiveInt('count', values.count, 100);
 const topUpTo =
   values['top-up-to'] === undefined ? null : positiveInt('top-up-to', values['top-up-to'], 0);
+const useTargets = values['use-targets'];
+if (useTargets && topUpTo !== null) fail('Use either --use-targets or --top-up-to, not both');
 const maxSeconds = positiveInt('max-seconds', values['max-seconds'], 900);
 const seed = positiveInt('seed', values.seed, Date.now() % 2 ** 31);
 const dryRun = values['dry-run'];
@@ -167,7 +173,8 @@ async function flush(batch: Accepted[], nextNumber: number): Promise<number> {
 
 async function run(difficulty: Difficulty): Promise<Stats> {
   const counts = (await storedCounts())[difficulty] ?? { count: 0, max: 0 };
-  const wanted = topUpTo === null ? countArg : Math.max(0, topUpTo - counts.count);
+  const goal = useTargets ? POOL_TARGETS[difficulty] : topUpTo;
+  const wanted = goal === null ? countArg : Math.max(0, goal - counts.count);
   const stats: Stats = { attempts: 0, accepted: 0, duplicates: 0, rejectedAs: {}, ms: 0 };
   if (wanted === 0) {
     console.log(`${difficulty}: already has ${counts.count} stored, nothing to do.`);
@@ -222,8 +229,11 @@ async function run(difficulty: Difficulty): Promise<Stats> {
 }
 
 const results: [Difficulty, Stats][] = [];
+const before = await storedCounts();
+let after: Record<string, { count: number; max: number }> = {};
 try {
   for (const level of levels) results.push([level, await run(level)]);
+  after = await storedCounts();
 } finally {
   await closeDatabase();
 }
@@ -242,4 +252,33 @@ for (const [level, s] of results) {
       `${`${rate.toFixed(2)}%`.padStart(10)}  ${perPuzzle.toFixed(1).padStart(9)}  ` +
       `${perAttempt.toFixed(2).padStart(10)}  ${rejected}${extra}`,
   );
+}
+
+/** Pool health as a GitHub job summary: counts before and after, acceptance rate and duration. */
+function writeSummary(): boolean {
+  const lines = [
+    '## Puzzle pool health',
+    '',
+    '| Difficulty | Before | Generated | After | Target | Acceptance | Duration |',
+    '|---|---|---|---|---|---|---|',
+  ];
+  let healthy = true;
+  for (const [level, s] of results) {
+    const was = before[level]?.count ?? 0;
+    const now = dryRun ? was + s.accepted : (after[level]?.count ?? was);
+    const rate = s.attempts === 0 ? '-' : `${((s.accepted / s.attempts) * 100).toFixed(2)}%`;
+    if (useTargets && !dryRun && now < POOL_MINIMUM) healthy = false;
+    lines.push(
+      `| ${level} | ${was} | ${now - was} | ${now} | ${POOL_TARGETS[level]} | ${rate} | ${(s.ms / 1000).toFixed(0)}s |`,
+    );
+  }
+  if (!healthy) lines.push('', `**A pool is below the minimum of ${POOL_MINIMUM}.**`);
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (file) appendFileSync(file, `${lines.join('\n')}\n`);
+  return healthy;
+}
+
+if (!writeSummary()) {
+  console.error(`A pool is below the minimum of ${POOL_MINIMUM}; failing the run.`);
+  process.exitCode = 1;
 }
