@@ -1,5 +1,5 @@
 import { THEMES } from '@sudoku/shared';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -104,14 +104,19 @@ function renderSettings() {
   );
 }
 
+const themeSelect = () => screen.getByRole('combobox', { name: 'Theme' });
+const chooseTheme = (value: string) => {
+  fireEvent.change(themeSelect(), { target: { value } });
+};
+
 describe('the settings screen', () => {
   it('switches theme instantly and remembers it', () => {
     mockMedia({});
     renderSettings();
     expect(root.dataset.theme).toBe('light');
-    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+    chooseTheme('dark');
     expect(root.dataset.theme).toBe('dark');
-    fireEvent.click(screen.getByRole('radio', { name: 'AMOLED black' }));
+    chooseTheme('amoled');
     expect(root.dataset.theme).toBe('amoled');
     expect(JSON.parse(window.localStorage.getItem('sudoku.settings') ?? '{}')).toMatchObject({
       version: 2,
@@ -122,21 +127,23 @@ describe('the settings screen', () => {
   it('offers every theme', () => {
     mockMedia({});
     renderSettings();
-    const names = screen.getAllByRole('radio').map((radio) => radio.getAttribute('value'));
+    const names = within(themeSelect())
+      .getAllByRole('option')
+      .map((option) => option.getAttribute('value'));
     expect(names).toEqual(['system', 'light', 'dark', 'high-contrast', 'amoled']);
   });
 
   it('follows operating-system changes live in System mode, and not otherwise', () => {
     const media = mockMedia({ [DARK]: false });
     renderSettings();
-    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+    expect(themeSelect()).toHaveValue('system');
     expect(root.dataset.theme).toBe('light');
     media.set(DARK, true);
     expect(root.dataset.theme).toBe('dark');
     media.set(DARK, false);
     expect(root.dataset.theme).toBe('light');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
+    chooseTheme('light');
     media.set(DARK, true);
     expect(root.dataset.theme).toBe('light');
   });
@@ -184,6 +191,6 @@ describe('the settings screen', () => {
     renderSettings();
     expect(root.dataset.theme).toBe('high-contrast');
     expect(root.dataset.hand).toBe('left');
-    expect(screen.getByRole('radio', { name: 'High contrast' })).toBeChecked();
+    expect(themeSelect()).toHaveValue('high-contrast');
   });
 });

@@ -1,12 +1,18 @@
 .page {
+  --space: clamp(0.25rem, 1.6dvh, 1rem);
+
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  justify-content: center;
+  gap: var(--space);
   width: 100%;
   max-width: 28rem;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding: calc(clamp(0.25rem, 1.8dvh, 0.75rem) + env(safe-area-inset-top))
+    calc(1rem + env(safe-area-inset-right))
+    calc(clamp(0.25rem, 1.8dvh, 1.5rem) + env(safe-area-inset-bottom))
+    calc(1rem + env(safe-area-inset-left));
 }
 
 .header {
@@ -14,18 +20,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
+  min-height: clamp(2rem, 6dvh, 2.75rem);
 }
 
 .title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: clamp(1rem, 2.8dvh, 1.25rem);
+}
+
+/* One column on a phone held upright, two once there is width for them. */
+.columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space) 1rem;
+  align-items: start;
+}
+
+@media (min-width: 40rem), (orientation: landscape) and (max-height: 520px) {
+  .page {
+    max-width: 48rem;
+  }
+
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .back {
   position: absolute;
   left: 0;
-  min-height: 2.75rem;
+  min-height: clamp(2rem, 6dvh, 2.75rem);
   padding: 0 0.75rem 0 0;
   border: 0;
   background: transparent;
@@ -46,33 +70,29 @@
 }
 
 .heading {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
+  margin: 0 0 calc(var(--space) / 2);
+  font-size: clamp(0.875rem, 2.2dvh, 1rem);
 }
 
 .group {
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 0.25rem 0.5rem;
+  padding: 0.125rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
   background: var(--surface);
-}
-
-.legend {
-  padding: 0 0.25rem;
-  color: var(--text-muted);
-  font-size: 0.75rem;
 }
 
 .option,
 .field {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 2.75rem;
-  padding: 0.25rem 0;
+  gap: 0.625rem;
+  min-height: clamp(1.875rem, 5.4dvh, 2.75rem);
+  padding: 0;
+  font-size: clamp(0.8125rem, 2.1dvh, 1rem);
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -82,13 +102,13 @@
 
 .optionInput {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: clamp(1.125rem, 3dvh, 1.5rem);
+  height: clamp(1.125rem, 3dvh, 1.5rem);
   accent-color: var(--accent);
 }
 
 .fieldSelect {
-  min-height: 2.5rem;
+  min-height: clamp(1.875rem, 4.8dvh, 2.5rem);
   padding: 0 0.5rem;
   border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
