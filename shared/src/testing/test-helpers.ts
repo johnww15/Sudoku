@@ -1,5 +1,5 @@
-import { CELL_COUNT, cellIndex } from '../game/board';
-import { carvePuzzle, createRandom, randomSolution } from '../engine/generator';
+import { CELL_COUNT, cellIndex } from '../gameplay/board/board';
+import { carvePuzzle, createRandom, randomSolution } from '../engine/generator/generator';
 import { FULL_MASK, maskOf } from '../engine/bits';
 import type { BoardState } from '../engine/state';
 

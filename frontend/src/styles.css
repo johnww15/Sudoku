@@ -1,4 +1,4 @@
-@import './features/theme/tokens.css';
+@import './features/theme/tokens/tokens.css';
 
 *,
 *::before,

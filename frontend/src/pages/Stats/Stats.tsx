@@ -5,8 +5,8 @@ import { useNavigate } from 'react-router';
 import { LEVEL_INFO } from '../../features/game/levels';
 import { RECORDS_QUERY_KEY } from '../../constants/queryKeys';
 import { ROUTES } from '../../constants/routes';
-import { useRecordStore } from '../../features/persistence/records';
-import type { GameRecord, RecordStatus } from '../../features/persistence/records';
+import { useRecordStore } from '../../features/persistence/records/records';
+import type { GameRecord, RecordStatus } from '../../features/persistence/records/records';
 import styles from './Stats.module.css';
 
 const STATUS_LABEL: Record<RecordStatus, string> = {

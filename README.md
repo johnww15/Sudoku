@@ -95,38 +95,35 @@ Workspace packages are imported by name, for example `import { APP_NAME } from '
 
 ### Styling conventions
 
-- Every style lives in a CSS module (`Component.module.css`) next to its component, or in a design token in `features/theme/tokens.css`. There are no inline `style` props; the only runtime style writes are the `--board-scale` and `--digit-scale` variables set from settings.
+- Every style lives in a CSS module (`Component.module.css`) next to its component, or in a design token in `features/theme/tokens/tokens.css`. There are no inline `style` props; the only runtime style writes are the `--board-scale` and `--digit-scale` variables set from settings.
 - Style elements by **class name, never by element type**. A rule like `.table th` or `.facts dd` is easy to break and hard to find, so give each element its own class (`.headCell`, `.factValue`) and share a base with `composes: base;`.
 - A state that changes how something looks is a `data-*` or `aria-*` attribute on the element, selected with `.cell[data-selected='true']`. Keep the attribute name next to the class it modifies.
 - Colours come only from `var(--token)`; a test fails if a stylesheet contains a colour literal.
 
 ### Inside `src`
 
-Every package groups files by feature, and every hook, component and page that has a test or stylesheet lives in its own folder named after it (`hooks/useNotice/useNotice.ts` with `useNotice.test.ts`). The full rules are in `docs/SPEC.md` section 9.7. The listing below shows the grouping; folders that hold one unit each are not expanded.
+Every package groups files by feature, and every hook, component and page (and every logic module with a test) lives in its own folder named after it, with its test and CSS module beside it, for example `hooks/useNotice/useNotice.ts` and `useNotice.test.ts`. The full rules are in `docs/SPEC.md` section 9.7. Folders that hold one unit each are not expanded below.
 
 ```
 frontend/src/
-  main.tsx, App.tsx, styles.css   app shell and routes
-  api/                           typed fetch helpers
-  constants/                     routes (ROUTES, playPath), React Query keys, board digits
-  types/                         types shared by several features (GameProgress)
-  hooks/                         hooks shared by several features (useLatest)
-  components/                    shared UI (ApiStatus, ErrorBoundary)
-  pages/                         one folder per screen: Home, Play, Completion, Stats, Settings
+  main.tsx, styles.css            entry point and global styles
+  App/                            routes and the app-wide test
+  api/  constants/  types/  hooks/   fetch helpers, routes and query keys, shared types, shared hooks
+  components/                     shared UI: ApiStatus/, ErrorBoundary/
+  pages/                          one folder per screen: Home/, Play/, Completion/, Stats/, SettingsPage/
   features/
-    game/                        Game.tsx, components/ (board, number pad, ...), hooks/ (keyboard, notice, events), logic/ (keys, stopwatch, haptics), levels.ts
-    achievements/  settings/  theme/
-    persistence/                 game records, saved game, useSaveGame
-  test/setup.ts                  Vitest setup
+    game/        Game/, components/ (Board, NumberPad, ActionBar, SettingsPanel), hooks/, logic/ (keys, stopwatch, haptics), levels.ts
+    achievements/  settings/  theme/  pwa/
+    persistence/                  game records, saved game, useSaveGame
+  test/                           Vitest setup
 shared/src/
-  engine/    solver, grader, generator, techniques
-  game/      board, rules, highlights, hints, session, game state
-  progress/  stats and achievements
-  theme/     design tokens   api/  request and response types
-  testing/   fixtures and test helpers   index.ts  the public barrel
+  engine/      solver/, grader/, generator/, techniques/, symmetry/ (+ bits, state, human-solver)
+  gameplay/    board/, game/, rules/, highlights/, hints/, session/
+  progress/    achievements/, stats/
+  theme/  api/  testing/ (fixtures and helpers)   index.ts  the public barrel
 backend/src/
-  app.ts, server.ts, vercel.ts   app factory and entry points
-  routes/    health and puzzles   db/  connection, schema, env loading
+  app/  server.ts  vercel.ts     app factory and entry points
+  routes/      health, puzzles/   db/  connection, schema, env loading
 ```
 
 ## Installable app (PWA)
@@ -184,7 +181,7 @@ Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&
 
 Every colour comes from a design token. The tokens live in one typed object, `THEMES` in `shared/src/theme/theme.ts`, for four themes: Light, Dark, High contrast and AMOLED black (plus System, which follows the device and changes live). Settings (`/settings`, also reachable from Home and from the in-game panel) cover Appearance (theme), Gameplay (highlights, digit-first, notes, three strikes, vibration) and Display (board size, digit size, left-handed layout, motion).
 
-- **Changing a token:** edit `shared/src/theme/theme.ts`, then run `npm run theme:build`. It regenerates `frontend/src/features/theme/tokens.css`; a test fails if the file is out of date. No component style may contain a colour literal (a test scans every stylesheet), only `var(--token)`.
+- **Changing a token:** edit `shared/src/theme/theme.ts`, then run `npm run theme:build`. It regenerates `frontend/src/features/theme/tokens/tokens.css`; a test fails if the file is out of date. No component style may contain a colour literal (a test scans every stylesheet), only `var(--token)`.
 - **Contrast:** `shared/src/theme/theme.test.ts` checks every theme: AA text contrast for digits, notes and conflicts on every cell state, 3:1 for the highlight ring and focus ring, and that peer, same-number and selected cells stay distinguishable and get stronger in that order. Same-number cells also use a dashed outline and the selected cell a solid ring, so colour is never the only cue.
 - **No flash:** `frontend/vite.config.ts` puts a small script in the page head (`renderPrePaintScript`) that sets `data-theme` and the browser `theme-color` from the stored setting before the first paint. If a Content-Security-Policy is added later, this inline script needs a hash or nonce.
 - **Left-handed layout** mirrors the header buttons, the status row and the action bar, and in landscape puts the controls to the left of the board. The number pad keeps its order.

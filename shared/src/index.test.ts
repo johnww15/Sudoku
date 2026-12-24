@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_NAME, formatElapsed } from './index';
+import { APP_NAME, formatElapsed } from '.';
 
 describe('formatElapsed', () => {
   it('formats under a minute', () => {
