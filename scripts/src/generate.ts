@@ -17,14 +17,16 @@ import { parseArgs } from 'node:util';
 import { POOL_MINIMUM, POOL_TARGETS } from './pool-config';
 
 /**
- * How many givens to aim for per difficulty. Sparser puzzles are much more likely to need advanced
- * techniques (measured: Easy is 99% of puzzles with 36+ givens; Hard and Insane only appear below
- * about 30), so each level samples from the range where it is most common.
+ * How many givens to aim for per difficulty. Easy and Medium are both singles-only: the grader tells
+ * them apart by score, which is about one point per empty cell, so Easy needs plenty of givens
+ * (about 42 and up) and Medium fewer. Hard and Insane need advanced techniques, which only turn up in
+ * sparse puzzles (measured: about 16% of 22-26 given candidates grade Hard, about 5% of 22-28 given
+ * candidates grade Insane).
  */
 const GIVENS_RANGE: Record<Difficulty, [number, number]> = {
-  easy: [34, 40],
-  medium: [22, 26],
-  hard: [22, 28],
+  easy: [42, 48],
+  medium: [30, 40],
+  hard: [22, 26],
   insane: [22, 28],
 };
 

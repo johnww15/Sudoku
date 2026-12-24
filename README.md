@@ -99,7 +99,7 @@ Workspace packages are imported by name, for example `import { APP_NAME } from '
 
 - **Solver:** `checkPuzzle`, `solve` and `countSolutions` use bitmask backtracking and report whether a puzzle is invalid, unsolvable, unique or has several solutions.
 - **Human solver:** `humanSolve` and `findNextStep` apply logic techniques cheapest first and record every step: naked and hidden singles, pairs and triples, pointing pairs, box/line reduction, X-Wing, XY-Wing and Swordfish. It never guesses.
-- **Grader:** `gradePuzzle` rates a unique puzzle Easy, Medium, Hard or Insane from the hardest technique it needs, with a weighted score as a tiebreaker. A puzzle the techniques cannot finish gets no difficulty. All tuning lives in `DIFFICULTY_THRESHOLDS` (`grader.ts`) and the per-technique `level` and `weight` (`human-solver.ts`).
+- **Grader:** `gradePuzzle` rates a unique puzzle Easy, Medium, Hard or Insane. Singles-only puzzles are Easy or Medium by score (about one point per empty cell, so roughly 42 or more givens is Easy); pairs, pointing pairs and box/line reduction make a puzzle Hard; triples, X-Wing, XY-Wing and Swordfish make it Insane. The weighted score can also promote a puzzle. A puzzle the techniques cannot finish gets no difficulty. All tuning lives in `DIFFICULTY_THRESHOLDS` (`grader.ts`) and the per-technique `level` and `weight` (`human-solver.ts`).
 - **Try it:** `npm run grade -w scripts -- <81-character puzzle>` (use `0` or `.` for blanks) prints the solution count, difficulty, hardest technique, score and techniques used.
 
 ## Puzzles
@@ -113,11 +113,11 @@ npm run puzzles:generate -- --difficulty insane --count 20 --dry-run   # generat
 ```
 
 - Each puzzle is carved from a random solved grid with exactly one solution, graded by the engine, and kept only if it lands in the requested difficulty. Duplicates (including rotated, reflected or relabelled copies) are rejected by a canonical form stored in `canonical_hash`.
-- Every run prints the acceptance rate and time per puzzle. Hard puzzles are rare (about 0.4% of candidates), so a Hard run is slower than the others.
+- Every run prints the acceptance rate and time per puzzle. Hard and Insane puzzles are rare (about 16% and 5% of candidates at their given counts), so those runs are slower than Easy and Medium.
 - Each puzzle has a number within its difficulty ("Hard #137"). `GET /api/puzzles?difficulty=hard&number=137` returns that puzzle; `GET /api/puzzles?difficulty=hard&count=3&exclude=<id>,<id>` returns random puzzles, avoiding the excluded ids where possible.
 - A replay of a puzzle can be shown through `disguisePuzzle` (in `shared`), which relabels digits and rearranges the grid so it looks new while staying logically identical.
 - **Scheduled top-up:** `.github/workflows/top-up-puzzles.yml` runs weekly (and on demand from the Actions tab) with `--use-targets`, topping each difficulty up to `POOL_TARGETS` in `scripts/src/pool-config.ts` and writing before/after counts, acceptance rate and duration to the job summary. Each difficulty stops at `--max-seconds` (default 900) and a partial top-up finishes next run. The run fails, so GitHub emails you, if a pool ends below `POOL_MINIMUM`. Runs cannot overlap (concurrency group). It uses the repository secret `DATABASE_URL_PUZZLES`, which should be a role with only `select` and `insert` on `puzzles`.
-- **Running it manually:** Actions, Top up puzzles, Run workflow; or locally `npm run puzzles:generate -- --difficulty all --use-targets` against a rehearsal branch. If grader thresholds change, existing puzzles keep their old grade; re-grading or retiring them is a separate follow-up.
+- **Running it manually:** Actions, Top up puzzles, Run workflow; or locally `npm run puzzles:generate -- --difficulty all --use-targets` against a rehearsal branch. If grader thresholds change, existing puzzles keep their old grade until you run `npm run puzzles:regrade` (add `--dry-run` to see the moves first). It grades every stored puzzle again, moves it to its new difficulty and renumbers each difficulty 1..n in a single transaction; puzzle ids do not change. Rehearse on a Neon branch before production.
 - **Safety:** the script refuses to write when the target is the `production` Neon branch (or the branch cannot be identified) unless you pass `--confirm-production`. Rehearse on a branch first: `neon branches create --name rehearsal --parent production`, then point `DATABASE_URL` and `NEON_BRANCH` at it for the run.
 
 ## Playing
