@@ -11,15 +11,19 @@ import {
 } from '@sudoku/shared';
 import type { GameSession, GameState, SessionAction } from '@sudoku/shared';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useMemo, useReducer, useState } from 'react';
 import { useSettings } from '../settings/useSettings';
 import { ActionBar } from './components/ActionBar';
 import { Board } from './components/Board';
 import styles from './Game.module.css';
-import { actionForKey, actionForShortcut } from './logic/keys';
 import { NumberPad } from './components/NumberPad';
 import { SettingsPanel } from './components/SettingsPanel';
+import { vibrate } from './logic/haptics';
 import { useStopwatch } from './logic/stopwatch';
+import { useGameEvents } from './hooks/useGameEvents/useGameEvents';
+import { useGameKeyboard } from './hooks/useGameKeyboard/useGameKeyboard';
+import { useMistakeHaptics } from './hooks/useMistakeHaptics/useMistakeHaptics';
+import { useNotice } from './hooks/useNotice/useNotice';
 import type { GameProgress } from '../../types/game';
 
 interface GameProps {
@@ -103,44 +107,11 @@ export function Game({
 
   const elapsedMs = useStopwatch(initialElapsedMs, started && !paused && !over && !loading);
   const progress = { elapsedMs, mistakes, hintsUsed: state.hintsUsed };
-  const progressRef = useRef(progress);
-  useEffect(() => {
-    progressRef.current = progress;
-  });
   const [pickedDigit, setPickedDigit] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const onSolvedRef = useRef(onSolved);
-  useEffect(() => {
-    onSolvedRef.current = onSolved;
-  });
-  const onFailedRef = useRef(onFailed);
-  useEffect(() => {
-    onFailedRef.current = onFailed;
-  });
-  const onStateChangeRef = useRef(onStateChange);
-  useEffect(() => {
-    onStateChangeRef.current = onStateChange;
-  });
-  useEffect(() => {
-    onStateChangeRef.current?.(state, { elapsedMs, mistakes, hintsUsed: state.hintsUsed, failed });
-  }, [state, elapsedMs, mistakes, failed]);
-
-  useEffect(() => {
-    if (solved) onSolvedRef.current?.(progressRef.current);
-  }, [solved]);
-  useEffect(() => {
-    if (failed) onFailedRef.current?.(progressRef.current);
-  }, [failed]);
-
-  // A short buzz on each new mistake, where the device allows it.
-  const lastMistakes = useRef(mistakes);
-  useEffect(() => {
-    if (mistakes > lastMistakes.current && settings.haptics && 'vibrate' in navigator) {
-      navigator.vibrate(60);
-    }
-    lastMistakes.current = mistakes;
-  }, [mistakes, settings.haptics]);
+  useGameEvents({ state, progress, solved, failed, onStateChange, onSolved, onFailed });
+  useMistakeHaptics(mistakes, settings.haptics);
 
   const selected = state.selected;
   const activeDigit = settings.digitFirst ? pickedDigit : null;
@@ -181,34 +152,10 @@ export function Game({
     [selected, activeDigit, clearPeers, dispatch],
   );
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (loading || paused || failed) return;
-      const action =
-        event.ctrlKey || event.metaKey || event.altKey
-          ? actionForShortcut(event)
-          : actionForKey(event.key);
-      if (!action) return;
-      event.preventDefault();
-      dispatch(action);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [loading, paused, failed, dispatch]);
+  useGameKeyboard(!loading && !paused && !failed, dispatch);
 
   // A short notice under the title row, for when a hint is refused.
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (notice === null) return;
-    const id = setTimeout(() => {
-      setNotice(null);
-    }, 3000);
-    return () => {
-      clearTimeout(id);
-    };
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const hintsLeft = HINT_LIMIT - state.hintsUsed;
   const canHint = solution !== undefined && hintsLeft > 0 && !over && !paused && !loading;
@@ -221,7 +168,7 @@ export function Game({
     }
     setNotice(null);
     dispatch({ type: 'hint', pick });
-    if (settings.haptics && 'vibrate' in navigator) navigator.vibrate(30);
+    vibrate(30, settings.haptics);
   };
 
   const mistakeLabel =

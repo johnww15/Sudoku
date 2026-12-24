@@ -102,7 +102,7 @@ Workspace packages are imported by name, for example `import { APP_NAME } from '
 
 ### Inside `src`
 
-Every package groups files by feature. Tests sit next to the code they test (`Board.tsx`, `Board.test.tsx`) and a component's CSS module sits next to the component.
+Every package groups files by feature, and every hook, component and page that has a test or stylesheet lives in its own folder named after it (`hooks/useNotice/useNotice.ts` with `useNotice.test.ts`). The full rules are in `docs/SPEC.md` section 9.7. The listing below shows the grouping; folders that hold one unit each are not expanded.
 
 ```
 frontend/src/
@@ -110,10 +110,11 @@ frontend/src/
   api/                           typed fetch helpers
   constants/                     routes (ROUTES, playPath), React Query keys, board digits
   types/                         types shared by several features (GameProgress)
+  hooks/                         hooks shared by several features (useLatest)
   components/                    shared UI (ApiStatus, ErrorBoundary)
   pages/                         one folder per screen: Home, Play, Completion, Stats, Settings
   features/
-    game/                        Game.tsx, components/ (board, number pad, ...), logic/ (keys, stopwatch), levels.ts
+    game/                        Game.tsx, components/ (board, number pad, ...), hooks/ (keyboard, notice, events), logic/ (keys, stopwatch, haptics), levels.ts
     achievements/  settings/  theme/
     persistence/                 game records, saved game, useSaveGame
   test/setup.ts                  Vitest setup
