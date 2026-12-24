@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { LEVEL_INFO } from '../../../../features/game/levels';
 import type { SavedGame } from '../../../../features/persistence/saved/saved';
 import styles from './ResumeConflictDialog.module.css';
@@ -13,6 +14,8 @@ interface ResumeConflictDialogProps {
 
 /**
  * Asks before a new game replaces one in progress, so a tap never throws away progress silently.
+ * It takes focus when it appears: the button that opened it is gone by then, and an alert that
+ * does not take focus is never announced to a keyboard or screen-reader user.
  */
 export function ResumeConflictDialog({
   saved,
@@ -20,8 +23,15 @@ export function ResumeConflictDialog({
   onDiscard,
   onCancel,
 }: ResumeConflictDialogProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    dialog.current?.focus();
+  }, []);
+
   return (
     <div
+      ref={dialog}
+      tabIndex={-1}
       className={styles.conflict}
       role="alertdialog"
       aria-labelledby="conflict-title"
