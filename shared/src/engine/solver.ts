@@ -1,4 +1,4 @@
-import { BOARD_SIZE, CELL_COUNT, boxOf, colOf, rowOf } from '../board';
+import { BOARD_SIZE, CELL_COUNT, boxOf, colOf, rowOf } from '../game/board';
 import { FULL_MASK, bitOf, digitsOf, popcount } from './bits';
 
 export type PuzzleStatus = 'invalid' | 'unsolvable' | 'unique' | 'multiple';

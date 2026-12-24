@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parsePuzzle } from '../board';
-import { GRADED_PUZZLES } from '../fixtures/graded-puzzles';
-import { SAMPLE_PUZZLE } from '../fixtures/sample-puzzle';
+import { parsePuzzle } from '../game/board';
+import { GRADED_PUZZLES } from '../testing/fixtures/graded-puzzles';
+import { SAMPLE_PUZZLE } from '../testing/fixtures/sample-puzzle';
 import { gradePuzzle } from './grader';
 import { checkPuzzle } from './solver';
 import { SYMMETRY_GROUP, applyCellMap, canonicalForm, disguisePuzzle } from './symmetry';

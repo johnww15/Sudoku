@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxOf, colOf, rowOf } from '../board';
+import { boxOf, colOf, rowOf } from '../game/board';
 import { applyStep, createState } from './state';
 import type { Step } from './state';
 import {
@@ -15,7 +15,7 @@ import {
   xWing,
   xyWing,
 } from './techniques';
-import { at, blankState, removeDigit, withCandidates } from './test-helpers';
+import { at, blankState, removeDigit, withCandidates } from '../testing/test-helpers';
 
 const eliminated = (step: Step | null): string[] =>
   (step?.eliminations ?? []).map(({ cell, digit }) => `${rowOf(cell)}${colOf(cell)}:${digit}`);

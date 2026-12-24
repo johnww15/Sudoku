@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { formatPuzzle, parsePuzzle } from '../board';
-import { SAMPLE_PUZZLE } from '../fixtures/sample-puzzle';
-import { isSolved } from '../rules';
+import { formatPuzzle, parsePuzzle } from '../game/board';
+import { SAMPLE_PUZZLE } from '../testing/fixtures/sample-puzzle';
+import { isSolved } from '../game/rules';
 import { bitOf, combinations, digitsOf, maskOf, popcount, sees } from './bits';
 import { checkPuzzle, countSolutions, solve } from './solver';
 

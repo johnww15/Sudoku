@@ -1,4 +1,4 @@
-import { ALL_UNITS, CELL_COUNT } from '../board';
+import { ALL_UNITS, CELL_COUNT } from '../game/board';
 
 /** Candidate sets are 9-bit masks: bit `d - 1` is set when digit `d` is possible. */
 export const FULL_MASK = 0x1ff;

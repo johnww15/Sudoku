@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
-import type { PuzzleStore } from './puzzles';
+import type { PuzzleStore } from './routes/puzzles';
 
 const noPuzzles: PuzzleStore = {
   pick: () => Promise.resolve([]),

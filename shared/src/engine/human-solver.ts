@@ -1,4 +1,4 @@
-import { CELL_COUNT } from '../board';
+import { CELL_COUNT } from '../game/board';
 import { applyStep, createState, hasContradiction, isComplete } from './state';
 import type { BoardState, Step, TechniqueName } from './state';
 import {

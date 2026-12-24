@@ -7,7 +7,7 @@ const envFile = resolve(process.cwd(), '../.env.local');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export default defineConfig({
-  schema: './src/schema.ts',
+  schema: './src/db/schema.ts',
   out: './drizzle',
   dialect: 'postgresql',
   // Migrations need the direct (non-pooled) connection.

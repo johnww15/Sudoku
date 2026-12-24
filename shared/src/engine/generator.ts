@@ -1,4 +1,4 @@
-import { CELL_COUNT } from '../board';
+import { CELL_COUNT } from '../game/board';
 import { checkPuzzle } from './solver';
 
 /** Bump when generation or grading changes in a way that should trigger re-grading stored puzzles. */

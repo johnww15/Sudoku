@@ -1,4 +1,4 @@
-import { parsePuzzle } from '../board';
+import { parsePuzzle } from '../game/board';
 import { humanSolve, TECHNIQUES } from './human-solver';
 import type { Difficulty } from './human-solver';
 import { checkPuzzle } from './solver';

@@ -1,4 +1,4 @@
-import { BOARD_SIZE, CELL_COUNT, formatPuzzle, parsePuzzle } from '../board';
+import { BOARD_SIZE, CELL_COUNT, formatPuzzle, parsePuzzle } from '../game/board';
 
 /**
  * A grid transformation, stored as the source cell for every position:

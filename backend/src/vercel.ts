@@ -1,9 +1,9 @@
 import { attachDatabasePool } from '@vercel/functions';
 import { handle } from 'hono/vercel';
 import { createApp } from './app';
-import { getDatabase, getDatabasePool } from './db';
-import { checkDatabase } from './health';
-import { createPuzzleStore } from './puzzles';
+import { getDatabase, getDatabasePool } from './db/db';
+import { checkDatabase } from './routes/health';
+import { createPuzzleStore } from './routes/puzzles';
 
 let poolAttached = false;
 

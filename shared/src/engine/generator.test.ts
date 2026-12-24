@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSolved } from '../rules';
+import { isSolved } from '../game/rules';
 import { carvePuzzle, createRandom, generateCandidate, randomSolution, shuffle } from './generator';
 import { checkPuzzle } from './solver';
 
