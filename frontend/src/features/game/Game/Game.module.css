@@ -209,6 +209,12 @@
   outline-offset: 2px;
 }
 
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 @media (orientation: landscape) and (min-width: 700px) {
   .game {
     display: grid;
@@ -237,16 +243,28 @@
   }
 }
 
-/* Short landscape phones: drop the title, keep only the settings button, and give the board the height. */
+/* Short landscape phones (any width): the board on one side and the controls on the other, nothing
+   below the fold. Only the settings button stays from the header. This block comes after the wide
+   landscape one so it wins where both apply. */
 @media (orientation: landscape) and (max-height: 520px) {
   .game {
-    grid-template-areas: 'board controls';
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
+    grid-template-areas:
+      'board header'
+      'board controls';
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 1rem;
+    row-gap: 0.25rem;
+    max-width: 60rem;
   }
 
+  /* The settings button gets its own row above the controls, so the two can never overlap. */
   .header {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    grid-area: header;
+    justify-content: flex-end;
     width: auto;
   }
 
@@ -259,15 +277,17 @@
     position: static;
   }
 
+  /* The page padding (1.25rem) and the notes banner with its gap (1.5rem) sit above and below the
+     board, so the board gets the rest of the height. */
   .boardArea {
-    --board-size: calc(100dvh - 2rem);
-  }
-}
+    --board-size: calc(100dvh - 3rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 
-.titleBlock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+    grid-area: board;
+  }
+
+  .controls {
+    grid-area: controls;
+  }
 }
 
 .caption {
@@ -318,11 +338,13 @@
 
 @media (orientation: landscape) and (max-height: 520px) {
   :global(:root[data-hand='left']) .game {
-    grid-template-areas: 'controls board';
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    grid-template-areas:
+      'header board'
+      'controls board';
   }
 
   :global(:root[data-hand='left']) .header {
-    right: auto;
-    left: 0.5rem;
+    justify-content: flex-start;
   }
 }
