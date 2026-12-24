@@ -1,4 +1,7 @@
-export * from './progress/achievements/achievements';
+export * from './progress/achievements/types';
+export * from './progress/achievements/catalogue/catalogue';
+export * from './progress/achievements/evaluate/evaluate';
+export * from './progress/achievements/metrics/metrics';
 export * from './gameplay/board/board';
 export * from './engine/bits';
 export * from './engine/generator/generator';
@@ -9,6 +12,7 @@ export * from './engine/state';
 export * from './engine/symmetry/symmetry';
 export * from './testing/fixtures/sample-puzzle';
 export * from './gameplay/game/game';
+export * from './gameplay/restore/restore';
 export * from './gameplay/highlights/highlights';
 export * from './gameplay/hints/hints';
 export * from './gameplay/rules/rules';
