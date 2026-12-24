@@ -1,33 +1,16 @@
 import { ACHIEVEMENTS, computeMetrics, evaluate } from '@sudoku/shared';
 import type { AchievementDefinition, AchievementEvent } from '@sudoku/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ACHIEVEMENTS_QUERY_KEY } from '../../constants/queryKeys';
 import { useRecordStore } from '../persistence/records';
 import { useResolvedTheme } from '../theme/useApplySettings';
 import styles from './Toasts.module.css';
-import { ACHIEVEMENTS_QUERY_KEY, useAchievementStore } from './store';
+import { AchievementsContext } from './AchievementsContext';
+import { useAchievementStore } from './store';
 
 const TOAST_MS = 4500;
-
-export interface AchievementsApi {
-  /** Records that something happened and returns whatever it newly unlocked. */
-  report(event: AchievementEvent, gameId?: string): Promise<AchievementDefinition[]>;
-}
-
-const AchievementsContext = createContext<AchievementsApi>({ report: () => Promise.resolve([]) });
-
-export function useAchievements(): AchievementsApi {
-  return useContext(AchievementsContext);
-}
 
 interface Toast {
   key: number;

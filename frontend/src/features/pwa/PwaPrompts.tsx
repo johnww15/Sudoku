@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router';
+import { ROUTES } from '../../constants/routes';
 import styles from './PwaPrompts.module.css';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useUpdatePrompt } from './useUpdatePrompt';
@@ -41,7 +42,7 @@ export function InstallCard() {
 export function UpdateNotice() {
   const { ready, applyUpdate, later } = useUpdatePrompt();
   const { pathname } = useLocation();
-  if (!ready || pathname === '/play') return null;
+  if (!ready || pathname === ROUTES.play) return null;
   return (
     <section
       className={`${styles.card} ${styles.update}`}

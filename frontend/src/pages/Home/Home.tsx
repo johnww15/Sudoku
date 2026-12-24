@@ -4,28 +4,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { useAchievements } from '../../features/achievements/AchievementsProvider';
+import { useAchievements } from '../../features/achievements/AchievementsContext';
 import { ApiStatus } from '../../components/ApiStatus/ApiStatus';
+import { RECORDS_QUERY_KEY, SAVED_QUERY_KEY } from '../../constants/queryKeys';
+import { playPath, ROUTES } from '../../constants/routes';
 import styles from './Home.module.css';
 import { LEVEL_INFO, randomSeed } from '../../features/game/levels';
-import {
-  abandonedRecord,
-  playedPuzzles,
-  RECORDS_QUERY_KEY,
-  useRecordStore,
-} from '../../features/persistence/records';
+import { abandonedRecord, playedPuzzles, useRecordStore } from '../../features/persistence/records';
 import { InstallCard } from '../../features/pwa/PwaPrompts';
 import { useGameStore } from '../../features/persistence/saved';
 import type { SavedGame } from '../../features/persistence/saved';
-
-export const SAVED_QUERY_KEY = ['saved-game'] as const;
-
-export function playPath(difficulty: Difficulty, number?: number, seed?: number): string {
-  const params = new URLSearchParams({ difficulty });
-  if (number !== undefined) params.set('number', String(number));
-  if (seed !== undefined) params.set('seed', String(seed));
-  return `/play?${params.toString()}`;
-}
 
 export function Home() {
   const navigate = useNavigate();
@@ -194,17 +182,25 @@ export function Home() {
         </label>
       </form>
 
-      <button type="button" className={styles.secondary} onClick={() => void navigate('/stats')}>
+      <button
+        type="button"
+        className={styles.secondary}
+        onClick={() => void navigate(ROUTES.stats)}
+      >
         Stats
       </button>
       <button
         type="button"
         className={styles.secondary}
-        onClick={() => void navigate('/achievements')}
+        onClick={() => void navigate(ROUTES.achievements)}
       >
         Achievements
       </button>
-      <button type="button" className={styles.secondary} onClick={() => void navigate('/settings')}>
+      <button
+        type="button"
+        className={styles.secondary}
+        onClick={() => void navigate(ROUTES.settings)}
+      >
         Settings
       </button>
 

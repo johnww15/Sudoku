@@ -88,5 +88,3 @@ export const AchievementStoreContext = createContext<AchievementStore>(
 export function useAchievementStore(): AchievementStore {
   return useContext(AchievementStoreContext);
 }
-
-export const ACHIEVEMENTS_QUERY_KEY = ['achievements'] as const;

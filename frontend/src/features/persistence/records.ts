@@ -5,7 +5,6 @@ import { createContext, useContext } from 'react';
 import type { SavedGame } from './saved';
 
 /** Query key for the list of game records. */
-export const RECORDS_QUERY_KEY = ['records'] as const;
 
 export type RecordStatus = 'completed' | 'abandoned' | 'failed';
 
