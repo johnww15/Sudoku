@@ -1,5 +1,6 @@
 import type { GameState } from '@sudoku/shared';
 import { useCallback, useEffect, useRef } from 'react';
+import { reportFailure } from '../../../logic/reportFailure/reportFailure';
 import type { GameProgress } from '../../../types/game';
 import type { GameStore, SavedGame } from '../saved/saved';
 
@@ -39,7 +40,7 @@ export function useSaveGame(store: GameStore, meta: Meta) {
     if (unchanged) return;
     written.current = game;
     lastWrite.current = Date.now();
-    void store.save(game);
+    store.save(game).catch(reportFailure('save the game'));
   }, [store]);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export function useSaveGame(store: GameStore, meta: Meta) {
         timer.current = null;
         latest.current = null;
         written.current = null;
-        void store.clear();
+        store.clear().catch(reportFailure('clear the finished game'));
         return;
       }
       const previous = latest.current;

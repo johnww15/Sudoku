@@ -45,7 +45,11 @@ export function Play() {
             ? `Puzzle ${LEVEL_INFO[difficulty].label} #${number} wasn't found, or the connection dropped.`
             : 'Check your connection and try again.'
         }
-        onRetry={() => void loaded.refetch()}
+        onRetry={() => {
+          // A second failure needs no handling of its own: the query records it and this same
+          // screen is what the player sees.
+          loaded.refetch().catch(() => {});
+        }}
       />
     );
   }

@@ -13,6 +13,7 @@ import { playedPuzzles, useRecordStore } from '../../features/persistence/record
 import { useGameStore } from '../../features/persistence/saved/saved';
 import type { SavedGame } from '../../features/persistence/saved/saved';
 import { InstallCard } from '../../features/pwa/PwaPrompts/PwaPrompts';
+import { reportFailure } from '../../logic/reportFailure/reportFailure';
 import { GoToPuzzle } from './components/GoToPuzzle/GoToPuzzle';
 import { ResumeConflictDialog } from './components/ResumeConflictDialog/ResumeConflictDialog';
 import styles from './Home.module.css';
@@ -40,10 +41,14 @@ export function Home() {
 
   // Starting a game while one is in progress asks first, so a tap never throws progress away.
   const [conflict, setConflict] = useState<{ path: string; saved: SavedGame } | null>(null);
-  const start = async (path: string) => {
-    const saved = await gameStore.load();
-    if (saved) setConflict({ path, saved });
-    else void navigate(path);
+  const start = (path: string) => {
+    gameStore
+      .load()
+      .then((saved) => {
+        if (saved) setConflict({ path, saved });
+        else void navigate(path);
+      })
+      .catch(reportFailure('start a new game'));
   };
 
   /** A puzzle already finished is replayed in disguise, so it does not look like the same grid. */
@@ -51,7 +56,7 @@ export function Home() {
     const seen = played.data?.some(
       (entry) => entry.difficulty === difficulty && entry.number === number,
     );
-    void start(playPath(difficulty, number, seen ? randomSeed() : undefined));
+    start(playPath(difficulty, number, seen ? randomSeed() : undefined));
   };
 
   return (
@@ -64,9 +69,9 @@ export function Home() {
           saved={conflict.saved}
           onResume={() => void navigate(playPath(conflict.saved.difficulty))}
           onDiscard={() => {
-            void abandonSavedGame(conflict.saved, { records, gameStore, achievements }).then(() =>
-              navigate(conflict.path),
-            );
+            abandonSavedGame(conflict.saved, { records, gameStore, achievements })
+              .then(() => navigate(conflict.path))
+              .catch(reportFailure('discard the game in progress'));
           }}
           onCancel={() => {
             setConflict(null);
@@ -91,11 +96,7 @@ export function Home() {
       <ul className={styles.levels}>
         {DIFFICULTY_ORDER.map((level) => (
           <li key={level}>
-            <button
-              type="button"
-              className={styles.level}
-              onClick={() => void start(playPath(level))}
-            >
+            <button type="button" className={styles.level} onClick={() => start(playPath(level))}>
               <span className={styles.levelName}>{LEVEL_INFO[level].label}</span>
               <span className={styles.levelBlurb}>{LEVEL_INFO[level].blurb}</span>
             </button>
@@ -107,7 +108,7 @@ export function Home() {
         <button
           type="button"
           className={styles.secondary}
-          onClick={() => void start(playPath(last.difficulty, last.number, randomSeed()))}
+          onClick={() => start(playPath(last.difficulty, last.number, randomSeed()))}
         >
           Play again: {LEVEL_INFO[last.difficulty].label} #{last.number}
         </button>

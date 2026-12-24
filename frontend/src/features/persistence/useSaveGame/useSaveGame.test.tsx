@@ -124,6 +124,23 @@ describe('useSaveGame', () => {
     expect(saves).toHaveLength(1);
   });
 
+  it('reports a write that fails instead of leaving the rejection unhandled', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failing: GameStore = {
+      load: () => Promise.resolve(null),
+      save: () => Promise.reject(new Error('quota exceeded')),
+      clear: () => Promise.resolve(),
+    };
+    const { result } = renderHook(() => useSaveGame(failing, meta));
+    act(() => {
+      result.current(moved, progress(0));
+      vi.advanceTimersByTime(SAVE_DELAY_MS);
+    });
+    await Promise.resolve();
+    expect(logged).toHaveBeenCalledWith('Could not save the game:', expect.any(Error));
+    logged.mockRestore();
+  });
+
   it('clears the saved game once it is won or failed, and writes nothing after', async () => {
     const { store, saves, inner } = countingStore();
     const { result, unmount } = renderHook(() => useSaveGame(store, meta));

@@ -3,6 +3,7 @@ import type { AchievementDefinition, Difficulty, PersonalBests } from '@sudoku/s
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { RECORDS_QUERY_KEY } from '../../../../constants/queryKeys';
+import { reportFailure } from '../../../../logic/reportFailure/reportFailure';
 import type { GameProgress } from '../../../../types/game';
 import { useAchievements } from '../../../achievements/AchievementsContext';
 import { newRecord, useRecordStore } from '../../../persistence/records/records';
@@ -45,20 +46,22 @@ export function useFinishGame(puzzle: FinishedPuzzle) {
 
   const onSolved = useCallback(
     (progress: GameProgress) => {
-      void (async () => {
+      (async () => {
         const previous = await records.list();
         const entry = await record('completed', progress);
         await queryClient.invalidateQueries({ queryKey: RECORDS_QUERY_KEY });
         const unlocked = await achievements.report({ type: 'game_completed' }, entry.id);
         setResult({ record: entry, bests: personalBests(previous, entry), unlocked });
-      })();
+      })().catch(reportFailure('record the finished game'));
     },
     [records, record, queryClient, achievements],
   );
 
   const onFailed = useCallback(
     (progress: GameProgress) => {
-      void record('failed', progress).then(() => achievements.report({ type: 'game_abandoned' }));
+      record('failed', progress)
+        .then(() => achievements.report({ type: 'game_abandoned' }))
+        .catch(reportFailure('record the lost game'));
     },
     [record, achievements],
   );
