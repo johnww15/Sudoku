@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, gameReducer, HINT_LIMIT, restoreGame } from '../game/game';
+import { createGame, gameReducer, HINT_LIMIT } from '../game/game';
+import { restoreGame } from '../restore/restore';
 import type { GameState } from '../game/game';
 import { SAMPLE_PUZZLE } from '../../testing/fixtures/sample-puzzle';
 import { hintTarget } from './hints';

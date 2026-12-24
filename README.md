@@ -118,8 +118,8 @@ frontend/src/
   test/                           Vitest setup
 shared/src/
   engine/      solver/, grader/, generator/, techniques/, symmetry/ (+ bits, state, human-solver)
-  gameplay/    board/, game/, rules/, highlights/, hints/, session/
-  progress/    achievements/, stats/
+  gameplay/    board/, game/ (model and reducer), restore/ (validates stored games), rules/, highlights/, hints/, session/
+  progress/    achievements/ (types.ts, catalogue/, metrics/, evaluate/), stats/
   theme/  api/  testing/ (fixtures and helpers)   index.ts  the public barrel
 backend/src/
   app/  server.ts  vercel.ts     app factory and entry points
