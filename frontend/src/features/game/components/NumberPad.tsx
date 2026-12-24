@@ -1,3 +1,4 @@
+import { DIGITS } from '../../../constants/board';
 import styles from './NumberPad.module.css';
 
 interface NumberPadProps {
@@ -9,8 +10,6 @@ interface NumberPadProps {
   onDigit: (digit: number) => void;
   onErase: () => void;
 }
-
-const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function NumberPad({
   remaining,

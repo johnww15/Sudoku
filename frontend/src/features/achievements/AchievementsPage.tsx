@@ -3,9 +3,11 @@ import type { AchievementDefinition, AchievementGroup } from '@sudoku/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { RECORDS_QUERY_KEY, useRecordStore } from '../persistence/records';
+import { ACHIEVEMENTS_QUERY_KEY, RECORDS_QUERY_KEY } from '../../constants/queryKeys';
+import { ROUTES } from '../../constants/routes';
+import { useRecordStore } from '../persistence/records';
 import styles from './AchievementsPage.module.css';
-import { ACHIEVEMENTS_QUERY_KEY, useAchievementStore } from './store';
+import { useAchievementStore } from './store';
 
 const GROUPS: { id: AchievementGroup; title: string }[] = [
   { id: 'progress', title: 'Progress' },
@@ -55,7 +57,7 @@ export function AchievementsPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={() => void navigate('/')}>
+        <button type="button" className={styles.back} onClick={() => void navigate(ROUTES.home)}>
           Home
         </button>
         <h1 className={styles.title}>Achievements</h1>

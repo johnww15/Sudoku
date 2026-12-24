@@ -1,0 +1,4 @@
+/** React Query cache keys, kept together so a screen that changes data can invalidate the right one. */
+export const RECORDS_QUERY_KEY = ['records'] as const;
+export const SAVED_QUERY_KEY = ['saved-game'] as const;
+export const ACHIEVEMENTS_QUERY_KEY = ['achievements'] as const;

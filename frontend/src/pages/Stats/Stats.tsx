@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { LEVEL_INFO } from '../../features/game/levels';
-import { RECORDS_QUERY_KEY, useRecordStore } from '../../features/persistence/records';
+import { RECORDS_QUERY_KEY } from '../../constants/queryKeys';
+import { ROUTES } from '../../constants/routes';
+import { useRecordStore } from '../../features/persistence/records';
 import type { GameRecord, RecordStatus } from '../../features/persistence/records';
 import styles from './Stats.module.css';
 
@@ -43,7 +45,7 @@ export function Stats() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={() => void navigate('/')}>
+        <button type="button" className={styles.back} onClick={() => void navigate(ROUTES.home)}>
           Home
         </button>
         <h1 className={styles.title}>Stats</h1>
@@ -57,7 +59,11 @@ export function Stats() {
           <p className={styles.hint}>
             Finish a puzzle and your results and best times appear here.
           </p>
-          <button type="button" className={styles.primary} onClick={() => void navigate('/')}>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => void navigate(ROUTES.home)}
+          >
             Play a game
           </button>
         </section>

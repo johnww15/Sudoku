@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { ROUTES } from './constants/routes';
 import { AchievementsPage } from './features/achievements/AchievementsPage';
 import { AchievementsProvider } from './features/achievements/AchievementsProvider';
 import { Home } from './pages/Home/Home';
@@ -13,12 +14,12 @@ export function AppRoutes() {
   return (
     <AchievementsProvider>
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/play" element={<Play />} />
-        <Route path="/stats" element={<Stats />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/achievements" element={<AchievementsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path={ROUTES.home} element={<Home />} />
+        <Route path={ROUTES.play} element={<Play />} />
+        <Route path={ROUTES.stats} element={<Stats />} />
+        <Route path={ROUTES.settings} element={<SettingsPage />} />
+        <Route path={ROUTES.achievements} element={<AchievementsPage />} />
+        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
       </Routes>
     </AchievementsProvider>
   );

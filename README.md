@@ -101,6 +101,8 @@ Every package groups files by feature. Tests sit next to the code they test (`Bo
 frontend/src/
   main.tsx, App.tsx, styles.css   app shell and routes
   api/                           typed fetch helpers
+  constants/                     routes (ROUTES, playPath), React Query keys, board digits
+  types/                         types shared by several features (GameProgress)
   components/                    shared UI (ApiStatus, ErrorBoundary)
   pages/                         one folder per screen: Home, Play, Completion, Stats, Settings
   features/

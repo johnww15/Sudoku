@@ -5,6 +5,7 @@ import { GameplayOptions } from '../../features/settings/GameplayOptions';
 import { BOARD_SCALES, DIGIT_SCALES, MOTION_SETTINGS } from '../../features/settings/settings';
 import type { BoardScale, DigitScale, MotionSetting } from '../../features/settings/settings';
 import { useSettings } from '../../features/settings/useSettings';
+import { ROUTES } from '../../constants/routes';
 import styles from './SettingsPage.module.css';
 
 const THEME_LABEL: Record<ThemeSetting, string> = {
@@ -32,7 +33,7 @@ export function SettingsPage() {
   const [settings, update] = useSettings();
   // A direct visit has nothing to go back to, so Back goes home instead.
   const goBack = () => {
-    if (location.key === 'default') void navigate('/');
+    if (location.key === 'default') void navigate(ROUTES.home);
     else void navigate(-1);
   };
 

@@ -1,6 +1,6 @@
 import type { GameState } from '@sudoku/shared';
 import { useCallback, useEffect, useRef } from 'react';
-import type { GameProgress } from '../game/Game';
+import type { GameProgress } from '../../types/game';
 import type { GameStore, SavedGame } from './saved';
 
 /** How long to wait after the last change before writing the game to storage. */

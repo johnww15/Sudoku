@@ -1,5 +1,6 @@
 import { BOARD_SIZE, colOf, rowOf } from '@sudoku/shared';
 import { memo } from 'react';
+import { DIGITS } from '../../../constants/board';
 import styles from './Board.module.css';
 
 interface CellViewProps {
@@ -17,8 +18,6 @@ interface CellViewProps {
   tabStop: boolean;
   onSelect: (index: number) => void;
 }
-
-const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 function noteLabel(value: number, notes: number): string {
   if (value !== 0 || notes === 0) return '';

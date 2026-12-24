@@ -4,19 +4,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { AchievementDefinition } from '@sudoku/shared';
-import { useAchievements } from '../../features/achievements/AchievementsProvider';
+import { useAchievements } from '../../features/achievements/AchievementsContext';
 import { fetchNewPuzzle, fetchPuzzleByNumber } from '../../api/api';
 import { Completion } from '../Completion/Completion';
 import { Game } from '../../features/game/Game';
-import type { GameProgress } from '../../features/game/Game';
+import type { GameProgress } from '../../types/game';
 import styles from './Play.module.css';
-import { playPath } from '../Home/Home';
+import { RECORDS_QUERY_KEY } from '../../constants/queryKeys';
+import { playPath, ROUTES } from '../../constants/routes';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from '../../features/game/levels';
 import {
   abandonedRecord,
   newRecord,
   playedPuzzles,
-  RECORDS_QUERY_KEY,
   useRecordStore,
 } from '../../features/persistence/records';
 import type { GameRecord, RecordStatus } from '../../features/persistence/records';
@@ -110,7 +110,7 @@ export function Play() {
     return (
       <main className={styles.page}>
         <h1 className={styles.heading}>Unknown difficulty</h1>
-        <button type="button" className={styles.primary} onClick={() => void navigate('/')}>
+        <button type="button" className={styles.primary} onClick={() => void navigate(ROUTES.home)}>
           Back to home
         </button>
       </main>
@@ -129,7 +129,11 @@ export function Play() {
         <button type="button" className={styles.primary} onClick={() => void loaded.refetch()}>
           Try again
         </button>
-        <button type="button" className={styles.secondary} onClick={() => void navigate('/')}>
+        <button
+          type="button"
+          className={styles.secondary}
+          onClick={() => void navigate(ROUTES.home)}
+        >
           Back to home
         </button>
       </main>
@@ -145,7 +149,7 @@ export function Play() {
         heading={LEVEL_INFO[difficulty].label}
         caption={number === null ? NBSP : `Puzzle #${number}`}
         loading
-        onHome={() => void navigate('/')}
+        onHome={() => void navigate(ROUTES.home)}
       />
     );
   }
@@ -228,8 +232,8 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
         unlocked={result.unlocked}
         onNewGame={() => void navigate(playPath(difficulty))}
         onReplay={() => void navigate(playPath(difficulty, number, randomSeed()))}
-        onHome={() => void navigate('/')}
-        onStats={() => void navigate('/stats')}
+        onHome={() => void navigate(ROUTES.home)}
+        onStats={() => void navigate(ROUTES.stats)}
       />
     );
   }
@@ -245,8 +249,8 @@ function PlayGame({ difficulty, data }: { difficulty: Difficulty; data: LoadedGa
         onStateChange={onStateChange}
         heading={LEVEL_INFO[difficulty].label}
         caption={`Puzzle #${number}`}
-        onHome={() => void navigate('/')}
-        onOpenSettings={() => void navigate('/settings')}
+        onHome={() => void navigate(ROUTES.home)}
+        onOpenSettings={() => void navigate(ROUTES.settings)}
         onSolved={(progress) => {
           void (async () => {
             // Judge the result against the games played before it, then record it.

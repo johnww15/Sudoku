@@ -20,13 +20,7 @@ import { actionForKey, actionForShortcut } from './logic/keys';
 import { NumberPad } from './components/NumberPad';
 import { SettingsPanel } from './components/SettingsPanel';
 import { useStopwatch } from './logic/stopwatch';
-
-/** What the player has done so far, handed to the save and record code. */
-export interface GameProgress {
-  elapsedMs: number;
-  mistakes: number;
-  hintsUsed: number;
-}
+import type { GameProgress } from '../../types/game';
 
 interface GameProps {
   puzzle: string;
