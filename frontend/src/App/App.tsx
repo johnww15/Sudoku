@@ -1,0 +1,40 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { ROUTES } from '../constants/routes';
+import { AchievementsPage } from '../features/achievements/AchievementsPage/AchievementsPage';
+import { AchievementsProvider } from '../features/achievements/AchievementsProvider/AchievementsProvider';
+import { Home } from '../pages/Home/Home';
+import { Play } from '../pages/Play/Play';
+import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
+import { Stats } from '../pages/Stats/Stats';
+import { UpdateNotice } from '../features/pwa/PwaPrompts/PwaPrompts';
+import { useApplySettings } from '../features/theme/useApplySettings/useApplySettings';
+
+export function AppRoutes() {
+  return (
+    <AchievementsProvider>
+      <Routes>
+        <Route path={ROUTES.home} element={<Home />} />
+        <Route path={ROUTES.play} element={<Play />} />
+        <Route path={ROUTES.stats} element={<Stats />} />
+        <Route path={ROUTES.settings} element={<SettingsPage />} />
+        <Route path={ROUTES.achievements} element={<AchievementsPage />} />
+        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+      </Routes>
+    </AchievementsProvider>
+  );
+}
+
+const queryClient = new QueryClient();
+
+export function App() {
+  useApplySettings();
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+        <UpdateNotice />
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

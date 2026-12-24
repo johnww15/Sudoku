@@ -2,7 +2,7 @@ import { formatElapsed } from '@sudoku/shared';
 import type { AchievementDefinition, PersonalBests } from '@sudoku/shared';
 import styles from './Completion.module.css';
 import { LEVEL_INFO } from '../../features/game/levels';
-import type { GameRecord } from '../../features/persistence/records';
+import type { GameRecord } from '../../features/persistence/records/records';
 
 interface CompletionProps {
   record: GameRecord;

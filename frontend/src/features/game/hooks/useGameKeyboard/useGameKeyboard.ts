@@ -1,6 +1,6 @@
 import type { SessionAction } from '@sudoku/shared';
 import { useEffect } from 'react';
-import { actionForKey, actionForShortcut } from '../../logic/keys';
+import { actionForKey, actionForShortcut } from '../../logic/keys/keys';
 
 /** Turns key presses into game actions while `enabled` (not loading, paused or over). */
 export function useGameKeyboard(enabled: boolean, dispatch: (action: SessionAction) => void) {

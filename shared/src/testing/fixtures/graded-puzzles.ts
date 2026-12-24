@@ -1,4 +1,4 @@
-import type { Difficulty } from '../../engine/grader';
+import type { Difficulty } from '../../engine/grader/grader';
 import type { TechniqueName } from '../../engine/state';
 
 export interface GradedPuzzle {

@@ -1,4 +1,4 @@
-import { CELL_COUNT } from '../game/board';
+import { CELL_COUNT } from '../gameplay/board/board';
 import { applyStep, createState, hasContradiction, isComplete } from './state';
 import type { BoardState, Step, TechniqueName } from './state';
 import {
@@ -13,8 +13,8 @@ import {
   swordfish,
   xWing,
   xyWing,
-} from './techniques';
-import type { Technique } from './techniques';
+} from './techniques/techniques';
+import type { Technique } from './techniques/techniques';
 
 /** Difficulty bands, easiest to hardest. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'insane';

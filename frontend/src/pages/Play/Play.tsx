@@ -7,7 +7,7 @@ import type { AchievementDefinition } from '@sudoku/shared';
 import { useAchievements } from '../../features/achievements/AchievementsContext';
 import { fetchNewPuzzle, fetchPuzzleByNumber } from '../../api/api';
 import { Completion } from '../Completion/Completion';
-import { Game } from '../../features/game/Game';
+import { Game } from '../../features/game/Game/Game';
 import type { GameProgress } from '../../types/game';
 import styles from './Play.module.css';
 import { RECORDS_QUERY_KEY } from '../../constants/queryKeys';
@@ -18,10 +18,10 @@ import {
   newRecord,
   playedPuzzles,
   useRecordStore,
-} from '../../features/persistence/records';
-import type { GameRecord, RecordStatus } from '../../features/persistence/records';
-import { SAVED_GAME_VERSION, useGameStore } from '../../features/persistence/saved';
-import { useSaveGame } from '../../features/persistence/useSaveGame';
+} from '../../features/persistence/records/records';
+import type { GameRecord, RecordStatus } from '../../features/persistence/records/records';
+import { SAVED_GAME_VERSION, useGameStore } from '../../features/persistence/saved/saved';
+import { useSaveGame } from '../../features/persistence/useSaveGame/useSaveGame';
 
 const EMPTY_BOARD = '0'.repeat(81);
 const NBSP = ' ';

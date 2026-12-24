@@ -175,7 +175,7 @@ function declarations(theme: ThemeDefinition): string {
 
 /**
  * The stylesheet of design tokens. Light is the default on `:root`; the others apply when
- * `data-theme` names them. Written to `frontend/src/features/theme/tokens.css` by `npm run theme:build`.
+ * `data-theme` names them. Written to `frontend/src/features/theme/tokens/tokens.css` by `npm run theme:build`.
  */
 export function renderThemeCss(): string {
   const parts = [

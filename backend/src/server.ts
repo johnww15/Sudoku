@@ -1,9 +1,9 @@
 import { serve } from '@hono/node-server';
-import { createApp } from './app';
+import { createApp } from './app/app';
 import { getDatabase } from './db/db';
 import { loadLocalEnv } from './db/env';
 import { checkDatabase } from './routes/health';
-import { createPuzzleStore } from './routes/puzzles';
+import { createPuzzleStore } from './routes/puzzles/puzzles';
 
 loadLocalEnv();
 

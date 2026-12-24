@@ -10,10 +10,14 @@ import { RECORDS_QUERY_KEY, SAVED_QUERY_KEY } from '../../constants/queryKeys';
 import { playPath, ROUTES } from '../../constants/routes';
 import styles from './Home.module.css';
 import { LEVEL_INFO, randomSeed } from '../../features/game/levels';
-import { abandonedRecord, playedPuzzles, useRecordStore } from '../../features/persistence/records';
-import { InstallCard } from '../../features/pwa/PwaPrompts';
-import { useGameStore } from '../../features/persistence/saved';
-import type { SavedGame } from '../../features/persistence/saved';
+import {
+  abandonedRecord,
+  playedPuzzles,
+  useRecordStore,
+} from '../../features/persistence/records/records';
+import { InstallCard } from '../../features/pwa/PwaPrompts/PwaPrompts';
+import { useGameStore } from '../../features/persistence/saved/saved';
+import type { SavedGame } from '../../features/persistence/saved/saved';
 
 export function Home() {
   const navigate = useNavigate();

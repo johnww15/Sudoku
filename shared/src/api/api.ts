@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DIFFICULTY_ORDER } from '../engine/grader';
+import { DIFFICULTY_ORDER } from '../engine/grader/grader';
 
 export const PUZZLES_MAX_COUNT = 10;
 export const PUZZLES_MAX_EXCLUDE = 200;
