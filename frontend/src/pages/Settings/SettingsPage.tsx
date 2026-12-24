@@ -55,6 +55,7 @@ export function SettingsPage() {
           {THEME_SETTINGS.map((theme) => (
             <label key={theme} className={styles.option}>
               <input
+                className={styles.optionInput}
                 type="radio"
                 name="theme"
                 value={theme}
@@ -78,6 +79,7 @@ export function SettingsPage() {
             settings={settings}
             onChange={update}
             optionClassName={styles.option ?? ''}
+            inputClassName={styles.optionInput ?? ''}
           />
         </div>
       </section>
@@ -90,6 +92,7 @@ export function SettingsPage() {
           <label className={styles.field}>
             <span>Board size</span>
             <select
+              className={styles.fieldSelect}
               value={settings.boardScale}
               onChange={(event) => {
                 update({ boardScale: event.target.value as BoardScale });
@@ -105,6 +108,7 @@ export function SettingsPage() {
           <label className={styles.field}>
             <span>Digit size</span>
             <select
+              className={styles.fieldSelect}
               value={settings.digitScale}
               onChange={(event) => {
                 update({ digitScale: event.target.value as DigitScale });
@@ -119,6 +123,7 @@ export function SettingsPage() {
           </label>
           <label className={styles.option}>
             <input
+              className={styles.optionInput}
               type="checkbox"
               checked={settings.leftHanded}
               onChange={(event) => {
@@ -130,6 +135,7 @@ export function SettingsPage() {
           <label className={styles.field}>
             <span>Motion</span>
             <select
+              className={styles.fieldSelect}
               value={settings.motion}
               onChange={(event) => {
                 update({ motion: event.target.value as MotionSetting });

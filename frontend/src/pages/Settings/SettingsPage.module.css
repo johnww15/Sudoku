@@ -80,14 +80,14 @@
   justify-content: space-between;
 }
 
-.option input {
+.optionInput {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
   accent-color: var(--accent);
 }
 
-.field select {
+.fieldSelect {
   min-height: 2.5rem;
   padding: 0 0.5rem;
   border: 1px solid var(--line-strong);
@@ -97,8 +97,8 @@
   font: inherit;
 }
 
-.field select:focus-visible,
-.option input:focus-visible {
+.fieldSelect:focus-visible,
+.optionInput:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }

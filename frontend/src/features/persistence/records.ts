@@ -4,8 +4,6 @@ import { get, set } from 'idb-keyval';
 import { createContext, useContext } from 'react';
 import type { SavedGame } from './saved';
 
-/** Query key for the list of game records. */
-
 export type RecordStatus = 'completed' | 'abandoned' | 'failed';
 
 /** One finished (or given up) game. SUD-011 builds history and statistics on these. */

@@ -74,25 +74,27 @@ export function Stats() {
               Summary
             </h2>
             <dl className={styles.summary}>
-              <div>
-                <dt>Played</dt>
-                <dd>{stats.played}</dd>
+              <div className={styles.summaryItem}>
+                <dt className={styles.summaryLabel}>Played</dt>
+                <dd className={styles.summaryValue}>{stats.played}</dd>
               </div>
-              <div>
-                <dt>Won</dt>
-                <dd>{stats.won}</dd>
+              <div className={styles.summaryItem}>
+                <dt className={styles.summaryLabel}>Won</dt>
+                <dd className={styles.summaryValue}>{stats.won}</dd>
               </div>
-              <div>
-                <dt>Win rate</dt>
-                <dd>{stats.winRate === null ? '–' : `${Math.round(stats.winRate * 100)}%`}</dd>
+              <div className={styles.summaryItem}>
+                <dt className={styles.summaryLabel}>Win rate</dt>
+                <dd className={styles.summaryValue}>
+                  {stats.winRate === null ? '–' : `${Math.round(stats.winRate * 100)}%`}
+                </dd>
               </div>
-              <div>
-                <dt>Streak</dt>
-                <dd>{stats.streak.current}</dd>
+              <div className={styles.summaryItem}>
+                <dt className={styles.summaryLabel}>Streak</dt>
+                <dd className={styles.summaryValue}>{stats.streak.current}</dd>
               </div>
-              <div>
-                <dt>Longest streak</dt>
-                <dd>{stats.streak.longest}</dd>
+              <div className={styles.summaryItem}>
+                <dt className={styles.summaryLabel}>Longest streak</dt>
+                <dd className={styles.summaryValue}>{stats.streak.longest}</dd>
               </div>
             </dl>
             <p className={styles.note}>
@@ -108,17 +110,25 @@ export function Stats() {
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th scope="col">Difficulty</th>
-                  <th scope="col">Hint-free</th>
-                  <th scope="col">Any</th>
+                  <th scope="col" className={styles.headCellStart}>
+                    Difficulty
+                  </th>
+                  <th scope="col" className={styles.headCell}>
+                    Hint-free
+                  </th>
+                  <th scope="col" className={styles.headCell}>
+                    Any
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {DIFFICULTY_ORDER.map((level) => (
                   <tr key={level}>
-                    <th scope="row">{LEVEL_INFO[level].label}</th>
-                    <td>{time(stats.best[level].hintFree)}</td>
-                    <td>{time(stats.best[level].overall)}</td>
+                    <th scope="row" className={styles.rowHeader}>
+                      {LEVEL_INFO[level].label}
+                    </th>
+                    <td className={styles.cell}>{time(stats.best[level].hintFree)}</td>
+                    <td className={styles.cell}>{time(stats.best[level].overall)}</td>
                   </tr>
                 ))}
               </tbody>
