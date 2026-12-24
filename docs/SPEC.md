@@ -250,6 +250,18 @@ _Decision (2026-12-02):_ an earlier draft used two Vercel projects joined by a r
 
 The client receives the solution so the app works offline and hints are instant. This is acceptable because there are no competitive leaderboards in v1. The server still sanity-checks submitted results (valid puzzle id, plausible time, hint count ≤ 3). If leaderboards are added later, completion moves to server-verified submission of the filled grid plus a minimum-time heuristic.
 
+### 9.7 Source code organisation
+
+The same rules apply in `frontend/src`, `shared/src` and `backend/src`, so a developer who knows one package can navigate the others.
+
+1. **One folder per unit.** Every hook, component, page and logic module that has a test or a stylesheet lives in its own folder named after it. The folder holds the source, its test and its CSS module, and nothing else: `hooks/useNotice/useNotice.ts` and `useNotice.test.ts`; `components/Board/Board.tsx`, `Board.module.css` and `Board.test.tsx`. A single file with neither a test nor a stylesheet (a type, a constant, a one-off helper) can stay a plain file.
+2. **Tests sit next to the code they test**, in that unit's folder. There is no separate `__tests__` or `tests` tree. Tests that exercise several units together (a whole screen, a flow) sit beside the top-most unit they render.
+3. **Group by feature first, then by kind.** A feature folder (`features/game`) holds its own `components/`, `hooks/` and `logic/` folders, each of which contains only unit folders. Anything used by more than one feature goes in a shared folder at the top of the package: `hooks/`, `components/`, `constants/`, `types/`.
+4. **Import the file, not the folder.** There are no per-folder `index.ts` barrels (`import { useNotice } from './hooks/useNotice/useNotice'`). The one exception is the public entry point of `shared` (`shared/src/index.ts`).
+5. **Styling:** classes only, no element-type selectors and no inline styles; states are `data-*` or `aria-*` attributes; colours come from tokens.
+6. **Shared types and constants** do not live in component files. Routes, query keys and board constants are in `constants/`; types used by several features are in `types/`.
+7. **Move files with `git mv`** and update imports in the same commit, so history follows the file.
+
 ## 10. Data Model (PostgreSQL)
 
 ```
