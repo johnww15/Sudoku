@@ -15,6 +15,7 @@ import { sql } from 'drizzle-orm';
 import { appendFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { POOL_MINIMUM, POOL_TARGETS } from './pool-config';
+import { describeTarget, fail, requireDatabaseUrl, requireWriteApproval } from './target';
 
 /**
  * How many givens to aim for per difficulty. Easy and Medium are both singles-only: the grader tells
@@ -57,57 +58,35 @@ const { values } = parseArgs({
   },
 });
 
-function fail(message: string): never {
-  console.error(`${message}\n\n${USAGE}`);
-  process.exit(2);
-}
-
 function positiveInt(name: string, raw: string | undefined, fallback: number): number {
   if (raw === undefined) return fallback;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value < 1) fail(`--${name} must be a positive whole number`);
+  if (!Number.isInteger(value) || value < 1)
+    fail(`--${name} must be a positive whole number`, USAGE);
   return value;
 }
 
-if (!values.difficulty) fail('--difficulty is required');
+if (!values.difficulty) fail('--difficulty is required', USAGE);
 const levels: Difficulty[] =
   values.difficulty === 'all' ? [...DIFFICULTY_ORDER] : [values.difficulty as Difficulty];
 if (levels.some((level) => !DIFFICULTY_ORDER.includes(level))) {
-  fail(`Unknown difficulty "${values.difficulty}"`);
+  fail(`Unknown difficulty "${values.difficulty}"`, USAGE);
 }
 const countArg = positiveInt('count', values.count, 100);
 const topUpTo =
   values['top-up-to'] === undefined ? null : positiveInt('top-up-to', values['top-up-to'], 0);
 const useTargets = values['use-targets'];
-if (useTargets && topUpTo !== null) fail('Use either --use-targets or --top-up-to, not both');
+if (useTargets && topUpTo !== null)
+  fail('Use either --use-targets or --top-up-to, not both', USAGE);
 const maxSeconds = positiveInt('max-seconds', values['max-seconds'], 900);
 const seed = positiveInt('seed', values.seed, Date.now() % 2 ** 31);
 const dryRun = values['dry-run'];
 
 loadLocalEnv();
 
-function describeTarget(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) return '(no DATABASE_URL set)';
-  let host = 'unknown host';
-  try {
-    host = new URL(url).hostname;
-  } catch {
-    // keep the placeholder; never print the raw connection string
-  }
-  return `${host} (branch: ${process.env.NEON_BRANCH ?? 'unknown'})`;
-}
-
 if (!dryRun) {
-  if (!process.env.DATABASE_URL) fail('DATABASE_URL is not set. Run `neon env pull` or set it.');
-  const branch = process.env.NEON_BRANCH;
-  if ((branch === undefined || branch === 'production') && !values['confirm-production']) {
-    fail(
-      `Refusing to write to ${describeTarget()}.\n` +
-        'The target is the production branch or could not be identified. Rehearse on a Neon branch\n' +
-        'first, or pass --confirm-production if you really mean to write here.',
-    );
-  }
+  requireDatabaseUrl(USAGE);
+  requireWriteApproval(values['confirm-production'], USAGE);
 }
 
 interface Accepted {

@@ -110,11 +110,11 @@ frontend/src/
   App/                            routes and the app-wide test
   api/  constants/  types/  hooks/   fetch helpers, routes and query keys, shared types, shared hooks
   components/                     shared UI: ApiStatus/, ErrorBoundary/
-  pages/                          one folder per screen: Home/, Play/, Completion/, Stats/, SettingsPage/
+  pages/                          one folder per screen: Home/ (+ components/), Play/, Completion/, Stats/, SettingsPage/
   features/
-    game/        Game/, components/ (Board, NumberPad, ActionBar, SettingsPanel), hooks/, logic/ (keys, stopwatch, haptics), levels.ts
+    game/        Game/, components/ (Board, NumberPad, ActionBar, SettingsPanel), hooks/ (puzzle loading, finishing a game, keyboard, notice), logic/ (keys, stopwatch, haptics), levels.ts
     achievements/  settings/  theme/  pwa/
-    persistence/                  game records, saved game, useSaveGame
+    persistence/                  game records, saved game, useSaveGame, abandonGame
   test/                           Vitest setup
 shared/src/
   engine/      solver/, grader/, generator/, techniques/, symmetry/ (+ bits, state, human-solver)
