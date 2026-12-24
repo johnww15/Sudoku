@@ -7,6 +7,7 @@ import { Home } from '../pages/Home/Home';
 import { Play } from '../pages/Play/Play';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { Stats } from '../pages/Stats/Stats';
+import { InstallProvider } from '../features/pwa/InstallProvider/InstallProvider';
 import { UpdateNotice } from '../features/pwa/PwaPrompts/PwaPrompts';
 import { useApplySettings } from '../features/theme/useApplySettings/useApplySettings';
 
@@ -32,8 +33,10 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AppRoutes />
-        <UpdateNotice />
+        <InstallProvider>
+          <AppRoutes />
+          <UpdateNotice />
+        </InstallProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );

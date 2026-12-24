@@ -1,10 +1,5 @@
-/** Where the player's "not now" is remembered, so the install card does not nag. */
-export const INSTALL_DISMISSED_KEY = 'sudoku.install-dismissed';
-
-/** How long a dismissal lasts before the card may appear again. */
-export const DISMISSAL_DAYS = 30;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** Set once the Home hint about installing has been shown, so it appears a single time. */
+export const INSTALL_HINT_SEEN_KEY = 'sudoku.install-hint-seen';
 
 /** True when the app is already running from the home screen. */
 export function isStandalone(): boolean {
@@ -25,21 +20,18 @@ export function isIos(
   return /Macintosh/i.test(userAgent) && touchPoints > 1;
 }
 
-export function wasDismissedRecently(now: number = Date.now()): boolean {
+export function wasHintSeen(): boolean {
   try {
-    const raw = localStorage.getItem(INSTALL_DISMISSED_KEY);
-    if (raw === null) return false;
-    const at = Number(raw);
-    return Number.isFinite(at) && now - at < DISMISSAL_DAYS * DAY_MS;
+    return localStorage.getItem(INSTALL_HINT_SEEN_KEY) !== null;
   } catch {
     return false;
   }
 }
 
-export function rememberDismissal(now: number = Date.now()): void {
+export function markHintSeen(): void {
   try {
-    localStorage.setItem(INSTALL_DISMISSED_KEY, String(now));
+    localStorage.setItem(INSTALL_HINT_SEEN_KEY, '1');
   } catch {
-    // Storage can be unavailable (private mode); the card then simply shows again next visit.
+    // Storage can be unavailable (private mode); the hint then simply shows again next visit.
   }
 }
