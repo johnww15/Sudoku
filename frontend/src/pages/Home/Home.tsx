@@ -3,7 +3,6 @@ import type { Difficulty } from '@sudoku/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ApiStatus } from '../../components/ApiStatus/ApiStatus';
 import { RECORDS_QUERY_KEY, SAVED_QUERY_KEY } from '../../constants/queryKeys';
 import { playPath, ROUTES } from '../../constants/routes';
 import { useAchievements } from '../../features/achievements/AchievementsContext';
@@ -41,6 +40,7 @@ export function Home() {
 
   // Starting a game while one is in progress asks first, so a tap never throws progress away.
   const [conflict, setConflict] = useState<{ path: string; saved: SavedGame } | null>(null);
+  const [choosingPuzzle, setChoosingPuzzle] = useState(false);
   const start = (path: string) => {
     gameStore
       .load()
@@ -59,96 +59,128 @@ export function Home() {
     start(playPath(difficulty, number, seen ? randomSeed() : undefined));
   };
 
+  // Resume and Play again share the first row, and either one alone takes the whole row.
+  const wideResume = inProgress && !last;
+  const widePlayAgain = last && !inProgress;
+
   return (
     <main className={styles.home}>
-      {/* Two groups, so a short landscape screen can stand them side by side instead of
-          scrolling: what starts a game, and what leaves for somewhere else. */}
-      <div className={styles.primary}>
-        <header className={styles.header}>
-          <h1 className={styles.title}>Sudoku</h1>
-          <p className={styles.lead}>Choose a difficulty</p>
-        </header>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Sudoku</h1>
+        <p className={styles.lead}>Choose a difficulty</p>
+      </header>
 
-        {conflict && (
-          <ResumeConflictDialog
-            saved={conflict.saved}
-            onResume={() => void navigate(playPath(conflict.saved.difficulty))}
-            onDiscard={() => {
-              abandonSavedGame(conflict.saved, { records, gameStore, achievements })
-                .then(() => navigate(conflict.path))
-                .catch(reportFailure('discard the game in progress'));
-            }}
-            onCancel={() => {
-              setConflict(null);
-            }}
-          />
-        )}
+      {/* One thing is asked at a time. A question or the puzzle picker takes the place of the
+          choices: nothing beside it can be answered until it is, and a phone on its side has no
+          room for both. */}
+      {conflict ? (
+        <ResumeConflictDialog
+          saved={conflict.saved}
+          onResume={() => void navigate(playPath(conflict.saved.difficulty))}
+          onDiscard={() => {
+            abandonSavedGame(conflict.saved, { records, gameStore, achievements })
+              .then(() => navigate(conflict.path))
+              .catch(reportFailure('discard the game in progress'));
+          }}
+          onCancel={() => {
+            setConflict(null);
+          }}
+        />
+      ) : choosingPuzzle ? (
+        <GoToPuzzle
+          onGo={goTo}
+          onBack={() => {
+            setChoosingPuzzle(false);
+          }}
+        />
+      ) : (
+        <ul className={styles.choices}>
+          {inProgress && (
+            <li className={wideResume ? styles.wide : undefined}>
+              <button
+                type="button"
+                className={styles.choice}
+                onClick={() => void navigate(playPath(inProgress.difficulty))}
+              >
+                <span className={styles.choiceName}>Resume</span>
+                <span className={styles.choiceBlurb}>
+                  {LEVEL_INFO[inProgress.difficulty].label} #{inProgress.number} {'·'}{' '}
+                  {formatElapsed(inProgress.elapsedMs)}
+                </span>
+              </button>
+            </li>
+          )}
 
-        {inProgress && !conflict && (
-          <button
-            type="button"
-            className={styles.resume}
-            onClick={() => void navigate(playPath(inProgress.difficulty))}
-          >
-            <span className={styles.levelName}>Resume</span>
-            <span className={styles.levelBlurb}>
-              {LEVEL_INFO[inProgress.difficulty].label} #{inProgress.number} {'·'}{' '}
-              {formatElapsed(inProgress.elapsedMs)}
-            </span>
-          </button>
-        )}
+          {last && (
+            <li className={widePlayAgain ? styles.wide : undefined}>
+              <button
+                type="button"
+                className={styles.choice}
+                onClick={() => start(playPath(last.difficulty, last.number, randomSeed()))}
+              >
+                <span className={styles.choiceName}>Play again</span>
+                <span className={styles.choiceBlurb}>
+                  {LEVEL_INFO[last.difficulty].label} #{last.number}
+                </span>
+              </button>
+            </li>
+          )}
 
-        <ul className={styles.levels}>
           {DIFFICULTY_ORDER.map((level) => (
             <li key={level}>
-              <button type="button" className={styles.level} onClick={() => start(playPath(level))}>
-                <span className={styles.levelName}>{LEVEL_INFO[level].label}</span>
-                <span className={styles.levelBlurb}>{LEVEL_INFO[level].blurb}</span>
+              <button
+                type="button"
+                className={styles.choice}
+                onClick={() => start(playPath(level))}
+              >
+                <span className={styles.choiceName}>{LEVEL_INFO[level].label}</span>
+                <span className={styles.choiceBlurb}>{LEVEL_INFO[level].blurb}</span>
               </button>
             </li>
           ))}
+
+          <li className={styles.wide}>
+            <button
+              type="button"
+              className={styles.choice}
+              onClick={() => {
+                setChoosingPuzzle(true);
+              }}
+            >
+              <span className={styles.choiceName}>Go to puzzle</span>
+              <span className={styles.choiceBlurb}>Open one by its number</span>
+            </button>
+          </li>
         </ul>
-      </div>
+      )}
 
-      <div className={styles.side}>
-        {last && (
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => start(playPath(last.difficulty, last.number, randomSeed()))}
-          >
-            Play again: {LEVEL_INFO[last.difficulty].label} #{last.number}
-          </button>
-        )}
+      <nav className={styles.nav} aria-label="Other pages">
+        <button
+          type="button"
+          className={styles.navLink}
+          onClick={() => void navigate(ROUTES.stats)}
+        >
+          Stats
+        </button>
+        <button
+          type="button"
+          className={styles.navLink}
+          onClick={() => void navigate(ROUTES.achievements)}
+        >
+          Achievements
+        </button>
+        <button
+          type="button"
+          className={styles.navLink}
+          onClick={() => void navigate(ROUTES.settings)}
+        >
+          Settings
+        </button>
+      </nav>
 
-        <GoToPuzzle onGo={goTo} />
-
-        <nav className={styles.nav} aria-label="Other pages">
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => void navigate(ROUTES.stats)}
-          >
-            Stats
-          </button>
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => void navigate(ROUTES.achievements)}
-          >
-            Achievements
-          </button>
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => void navigate(ROUTES.settings)}
-          >
-            Settings
-          </button>
-        </nav>
-
+      {/* Sideways there is no room for it, and it is back as soon as the phone is turned upright. */}
+      <div className={styles.install}>
         <InstallCard />
-        <ApiStatus />
       </div>
     </main>
   );

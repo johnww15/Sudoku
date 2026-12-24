@@ -112,12 +112,48 @@ describe('home screen', () => {
   it('opens a specific puzzle by number', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(puzzleResponse(137)));
     renderApp();
-    fireEvent.change(screen.getByLabelText('Difficulty'), { target: { value: 'hard' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Go to puzzle/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Hard' }));
     fireEvent.change(screen.getByLabelText('Puzzle number'), { target: { value: '137' } });
     fireEvent.click(screen.getByRole('button', { name: 'Go' }));
     expect(await screen.findByText('Puzzle #137')).toBeInTheDocument();
     const url = fetchMock.mock.calls.map(([u]) => u).find((u) => u.includes('number='));
     expect(url).toContain('number=137');
+    expect(url).toContain('difficulty=hard');
+  });
+
+  it('keeps the puzzle picker behind a card, in place of the choices, until it is closed', () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    renderApp();
+    expect(screen.queryByLabelText('Puzzle number')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Go to puzzle/ }));
+    expect(screen.getByRole('form', { name: 'Go to puzzle' })).toHaveFocus();
+    expect(screen.getByLabelText('Puzzle number')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Easy/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.queryByLabelText('Puzzle number')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Easy/ })).toBeInTheDocument();
+  });
+
+  it('will not go to a puzzle without a valid number', () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /^Go to puzzle/ }));
+    const go = screen.getByRole('button', { name: 'Go' });
+    expect(go).toBeDisabled();
+    for (const bad of ['0', '-3', '2.5', 'abc']) {
+      fireEvent.change(screen.getByLabelText('Puzzle number'), { target: { value: bad } });
+      expect(go).toBeDisabled();
+    }
+    fireEvent.change(screen.getByLabelText('Puzzle number'), { target: { value: '12' } });
+    expect(go).toBeEnabled();
+  });
+
+  it('shows no server status on the home screen', () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    renderApp();
+    expect(screen.queryByText(/API:|Checking API/)).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/health'))).toBe(false);
   });
 });
 
