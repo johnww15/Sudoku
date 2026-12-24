@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatPuzzle, parsePuzzle } from '../board';
-import { GRADED_PUZZLES } from '../fixtures/graded-puzzles';
-import { SAMPLE_PUZZLE } from '../fixtures/sample-puzzle';
+import { formatPuzzle, parsePuzzle } from '../game/board';
+import { GRADED_PUZZLES } from '../testing/fixtures/graded-puzzles';
+import { SAMPLE_PUZZLE } from '../testing/fixtures/sample-puzzle';
 import { DIFFICULTY_THRESHOLDS, gradePuzzle, levelForScore } from './grader';
 import { findNextStep, humanSolve, TECHNIQUES } from './human-solver';
 import { checkPuzzle, solve } from './solver';
 import { createState } from './state';
-import { randomPuzzle } from './test-helpers';
+import { randomPuzzle } from '../testing/test-helpers';
 
 const ADVANCED = ['nakedTriple', 'hiddenTriple', 'xWing', 'xyWing', 'swordfish'];
 

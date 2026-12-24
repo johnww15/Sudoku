@@ -1,5 +1,5 @@
-export * from './achievements';
-export * from './board';
+export * from './progress/achievements';
+export * from './game/board';
 export * from './engine/bits';
 export * from './engine/generator';
 export * from './engine/grader';
@@ -7,14 +7,14 @@ export * from './engine/human-solver';
 export * from './engine/solver';
 export * from './engine/state';
 export * from './engine/symmetry';
-export * from './fixtures/sample-puzzle';
-export * from './game';
-export * from './highlights';
-export * from './hints';
-export * from './rules';
-export * from './session';
-export * from './stats';
-export * from './theme';
+export * from './testing/fixtures/sample-puzzle';
+export * from './game/game';
+export * from './game/highlights';
+export * from './game/hints';
+export * from './game/rules';
+export * from './game/session';
+export * from './progress/stats';
+export * from './theme/theme';
 
 export const APP_NAME = 'Sudoku';
 

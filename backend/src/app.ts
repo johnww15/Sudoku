@@ -2,8 +2,8 @@ import { APP_NAME } from '@sudoku/shared';
 import { puzzleQuerySchema } from '@sudoku/shared/api';
 import type { PuzzlesResponse } from '@sudoku/shared/api';
 import { Hono } from 'hono';
-import type { DatabaseStatus } from './health';
-import type { PuzzleStore } from './puzzles';
+import type { DatabaseStatus } from './routes/health';
+import type { PuzzleStore } from './routes/puzzles';
 
 export interface AppDependencies {
   checkDatabase: () => Promise<DatabaseStatus>;

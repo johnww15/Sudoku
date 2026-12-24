@@ -4,7 +4,7 @@ import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Relative on purpose: the config is loaded by Node before workspace packages can be compiled.
-import { renderPrePaintScript } from '../shared/src/theme';
+import { renderPrePaintScript } from '../shared/src/theme/theme';
 
 /** Puts the theme script in the page head so the stored theme applies before the first paint. */
 function prePaintTheme(): Plugin {

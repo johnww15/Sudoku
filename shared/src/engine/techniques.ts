@@ -1,4 +1,4 @@
-import { ALL_UNITS, BOXES, COLS, ROWS, boxOf, colOf, rowOf } from '../board';
+import { ALL_UNITS, BOXES, COLS, ROWS, boxOf, colOf, rowOf } from '../game/board';
 import { PEERS, bitOf, combinations, digitsOf, popcount, sees } from './bits';
 import { DIGITS, candidatesOf, cellValue } from './state';
 import type { BoardState, Elimination, Step, TechniqueName } from './state';

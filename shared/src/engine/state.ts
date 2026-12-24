@@ -1,4 +1,4 @@
-import { BOARD_SIZE, CELL_COUNT } from '../board';
+import { BOARD_SIZE, CELL_COUNT } from '../game/board';
 import { FULL_MASK, PEERS, bitOf } from './bits';
 
 export type TechniqueName =

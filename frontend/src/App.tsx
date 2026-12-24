@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { AchievementsPage } from './achievements/AchievementsPage';
-import { AchievementsProvider } from './achievements/AchievementsProvider';
-import { Home } from './Home';
-import { Play } from './Play';
-import { SettingsPage } from './SettingsPage';
-import { Stats } from './Stats';
-import { useApplySettings } from './theme/useApplySettings';
+import { AchievementsPage } from './features/achievements/AchievementsPage';
+import { AchievementsProvider } from './features/achievements/AchievementsProvider';
+import { Home } from './pages/Home/Home';
+import { Play } from './pages/Play/Play';
+import { SettingsPage } from './pages/Settings/SettingsPage';
+import { Stats } from './pages/Stats/Stats';
+import { useApplySettings } from './features/theme/useApplySettings';
 
 export function AppRoutes() {
   return (

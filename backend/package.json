@@ -30,8 +30,8 @@
     "vitest": "^5.1.2"
   },
   "exports": {
-    "./db": "./src/db.ts",
-    "./env": "./src/env.ts",
-    "./schema": "./src/schema.ts"
+    "./db": "./src/db/db.ts",
+    "./env": "./src/db/env.ts",
+    "./schema": "./src/db/schema.ts"
   }
 }

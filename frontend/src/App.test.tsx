@@ -4,10 +4,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from './App';
-import { createMemoryGameStore, GameStoreContext, SAVED_GAME_VERSION } from './saved';
-import type { GameStore, SavedGame } from './saved';
-import { createMemoryRecordStore, playedPuzzles, RecordStoreContext } from './records';
-import type { GameRecord, RecordStore } from './records';
+import {
+  createMemoryGameStore,
+  GameStoreContext,
+  SAVED_GAME_VERSION,
+} from './features/persistence/saved';
+import type { GameStore, SavedGame } from './features/persistence/saved';
+import {
+  createMemoryRecordStore,
+  playedPuzzles,
+  RecordStoreContext,
+} from './features/persistence/records';
+import type { GameRecord, RecordStore } from './features/persistence/records';
 
 const PUZZLE_ID = '11111111-1111-4111-8111-111111111111';
 

@@ -26,7 +26,7 @@
     "build:vercel": "npm run build:vercel -w @sudoku/backend && npm run build -w @sudoku/frontend",
     "puzzles:generate": "npm run generate -w @sudoku/scripts --",
     "puzzles:regrade": "npm run regrade -w @sudoku/scripts --",
-    "theme:build": "npm run theme:build -w @sudoku/scripts && prettier --write frontend/src/theme/tokens.css"
+    "theme:build": "npm run theme:build -w @sudoku/scripts && prettier --write frontend/src/features/theme/tokens.css"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
