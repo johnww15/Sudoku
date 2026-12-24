@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router';
 import { ROUTES } from '../../../constants/routes';
+import { reportFailure } from '../../../logic/reportFailure/reportFailure';
 import styles from './PwaPrompts.module.css';
 import { useInstallPrompt } from '../useInstallPrompt/useInstallPrompt';
 import { useUpdatePrompt } from '../useUpdatePrompt/useUpdatePrompt';
@@ -22,7 +23,13 @@ export function InstallCard() {
       )}
       <div className={styles.actions}>
         {mode === 'prompt' && (
-          <button type="button" className={styles.primary} onClick={() => void install()}>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => {
+              install().catch(reportFailure('show the install prompt'));
+            }}
+          >
             Install
           </button>
         )}
@@ -51,7 +58,13 @@ export function UpdateNotice() {
     >
       <p className={styles.text}>A new version is available.</p>
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} onClick={() => void applyUpdate()}>
+        <button
+          type="button"
+          className={styles.primary}
+          onClick={() => {
+            applyUpdate().catch(reportFailure('apply the update'));
+          }}
+        >
           Refresh
         </button>
         <button type="button" className={styles.secondary} onClick={later}>

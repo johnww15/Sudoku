@@ -20,7 +20,11 @@ export function useUpdatePrompt() {
       onNeedRefresh: () => setReady(true),
       onRegisteredSW: (_url, registration) => {
         if (registration)
-          timer = setInterval(() => void registration.update(), UPDATE_CHECK_INTERVAL_MS);
+          timer = setInterval(() => {
+            // A failed check is expected offline and there is nothing to tell the player: the app
+            // keeps running the version it has and asks again at the next interval.
+            registration.update().catch(() => {});
+          }, UPDATE_CHECK_INTERVAL_MS);
       },
     });
     return () => clearInterval(timer);

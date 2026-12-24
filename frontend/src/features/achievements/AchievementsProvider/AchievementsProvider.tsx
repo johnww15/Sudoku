@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ACHIEVEMENTS_QUERY_KEY } from '../../../constants/queryKeys';
+import { reportFailure } from '../../../logic/reportFailure/reportFailure';
 import { useRecordStore } from '../../persistence/records/records';
 import { useResolvedTheme } from '../../theme/useApplySettings/useApplySettings';
 import styles from './AchievementsProvider.module.css';
@@ -72,13 +73,13 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   // Every theme the player sees counts as tried, starting with the one in use.
   const theme = useResolvedTheme();
   useEffect(() => {
-    void (async () => {
+    (async () => {
       const data = await store.load();
       if (data.themesTried.includes(theme)) return;
       await store.save({ ...data, themesTried: [...data.themesTried, theme] });
       await queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_QUERY_KEY });
       await report({ type: 'theme_changed' });
-    })();
+    })().catch(reportFailure('record the theme as tried'));
   }, [theme, store, queryClient, report]);
 
   const api = useMemo(() => ({ report }), [report]);
