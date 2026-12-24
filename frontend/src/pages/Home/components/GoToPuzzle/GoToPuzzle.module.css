@@ -1,0 +1,50 @@
+.goTo {
+  margin-top: auto;
+}
+
+.goLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.goFields {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.goControl {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--cell-bg);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.goSelect {
+  composes: goControl;
+}
+
+.goInput {
+  composes: goControl;
+  flex: 1;
+  min-width: 0;
+}
+
+.goButton {
+  composes: goControl;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.goButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

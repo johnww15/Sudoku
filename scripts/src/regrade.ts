@@ -4,6 +4,7 @@ import { puzzles } from '@sudoku/backend/schema';
 import { DIFFICULTY_ORDER, gradePuzzle } from '@sudoku/shared';
 import type { Difficulty } from '@sudoku/shared';
 import { parseArgs } from 'node:util';
+import { requireDatabaseUrl, requireWriteApproval } from './target';
 
 const USAGE = [
   'Usage: npm run puzzles:regrade -- [options]',
@@ -26,18 +27,9 @@ const dryRun = values['dry-run'];
 
 loadLocalEnv();
 
-if (!process.env.DATABASE_URL) {
-  console.error(`DATABASE_URL is not set. Run \`neon env pull\` or set it.\n\n${USAGE}`);
-  process.exit(2);
-}
-const branch = process.env.NEON_BRANCH;
-if (!dryRun && (branch === undefined || branch === 'production') && !values['confirm-production']) {
-  console.error(
-    'Refusing to write to the production branch (or one that could not be identified).\n' +
-      'Rehearse on a Neon branch first, or pass --confirm-production if you really mean to write here.',
-  );
-  process.exit(2);
-}
+// The report reads the database even on a dry run, so a connection is always required.
+requireDatabaseUrl(USAGE);
+if (!dryRun) requireWriteApproval(values['confirm-production'], USAGE);
 
 const rank = (level: Difficulty): number => DIFFICULTY_ORDER.indexOf(level);
 const db = getDatabase();
