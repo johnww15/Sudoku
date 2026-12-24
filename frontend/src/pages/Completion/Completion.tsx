@@ -67,9 +67,9 @@ export function Completion({
           <h2 className={styles.unlockedTitle}>Achievements unlocked</h2>
           <ul className={styles.unlockedList}>
             {unlocked.map((entry) => (
-              <li key={entry.code}>
+              <li key={entry.code} className={styles.unlockedItem}>
                 <strong>{entry.name}</strong>
-                <span>{entry.description}</span>
+                <span className={styles.unlockedDescription}>{entry.description}</span>
               </li>
             ))}
           </ul>
@@ -77,13 +77,13 @@ export function Completion({
       )}
 
       <dl className={styles.facts}>
-        <div>
-          <dt>Mistakes</dt>
-          <dd>{record.mistakes === 0 ? 'None' : mistakes}</dd>
+        <div className={styles.fact}>
+          <dt className={styles.factLabel}>Mistakes</dt>
+          <dd className={styles.factValue}>{record.mistakes === 0 ? 'None' : mistakes}</dd>
         </div>
-        <div>
-          <dt>Hints</dt>
-          <dd>{record.hintFree ? 'None' : hints}</dd>
+        <div className={styles.fact}>
+          <dt className={styles.factLabel}>Hints</dt>
+          <dd className={styles.factValue}>{record.hintFree ? 'None' : hints}</dd>
         </div>
       </dl>
 

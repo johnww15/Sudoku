@@ -93,6 +93,13 @@ Run from the repository root.
 
 Workspace packages are imported by name, for example `import { APP_NAME } from '@sudoku/shared'`.
 
+### Styling conventions
+
+- Every style lives in a CSS module (`Component.module.css`) next to its component, or in a design token in `features/theme/tokens.css`. There are no inline `style` props; the only runtime style writes are the `--board-scale` and `--digit-scale` variables set from settings.
+- Style elements by **class name, never by element type**. A rule like `.table th` or `.facts dd` is easy to break and hard to find, so give each element its own class (`.headCell`, `.factValue`) and share a base with `composes: base;`.
+- A state that changes how something looks is a `data-*` or `aria-*` attribute on the element, selected with `.cell[data-selected='true']`. Keep the attribute name next to the class it modifies.
+- Colours come only from `var(--token)`; a test fails if a stylesheet contains a colour literal.
+
 ### Inside `src`
 
 Every package groups files by feature. Tests sit next to the code they test (`Board.tsx`, `Board.test.tsx`) and a component's CSS module sits next to the component.

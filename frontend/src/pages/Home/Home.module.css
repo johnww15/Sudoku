@@ -91,9 +91,7 @@
   gap: 0.5rem;
 }
 
-.goFields select,
-.goFields input,
-.goFields button {
+.goControl {
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 1px solid var(--line);
@@ -103,12 +101,18 @@
   font-size: 1rem;
 }
 
-.goFields input {
+.goSelect {
+  composes: goControl;
+}
+
+.goInput {
+  composes: goControl;
   flex: 1;
   min-width: 0;
 }
 
-.goFields button {
+.goButton {
+  composes: goControl;
   border: 0;
   background: var(--accent);
   color: var(--accent-text);
@@ -116,7 +120,7 @@
   cursor: pointer;
 }
 
-.goFields button:disabled {
+.goButton:disabled {
   opacity: 0.5;
   cursor: default;
 }

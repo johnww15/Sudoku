@@ -29,6 +29,7 @@ export function SettingsPanel({ id, settings, onChange, onClose, onOpenAll }: Se
         settings={settings}
         onChange={onChange}
         optionClassName={styles.option ?? ''}
+        inputClassName={styles.optionInput ?? ''}
       />
       {onOpenAll && (
         <button type="button" className={styles.more} onClick={onOpenAll}>

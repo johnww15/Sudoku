@@ -63,16 +63,16 @@
   margin: 0.5rem 0;
 }
 
-.facts div {
+.fact {
   text-align: center;
 }
 
-.facts dt {
+.factLabel {
   color: var(--text-muted);
   font-size: 0.875rem;
 }
 
-.facts dd {
+.factValue {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
@@ -144,13 +144,13 @@
   list-style: none;
 }
 
-.unlockedList li {
+.unlockedItem {
   display: flex;
   flex-direction: column;
   text-align: center;
 }
 
-.unlockedList span {
+.unlockedDescription {
   font-size: 0.85rem;
   color: var(--text-muted);
 }

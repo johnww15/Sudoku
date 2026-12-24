@@ -154,6 +154,7 @@ export function Home() {
           Go to puzzle
           <span className={styles.goFields}>
             <select
+              className={styles.goSelect}
               aria-label="Difficulty"
               value={goDifficulty}
               onChange={(event) => {
@@ -167,6 +168,7 @@ export function Home() {
               ))}
             </select>
             <input
+              className={styles.goInput}
               aria-label="Puzzle number"
               inputMode="numeric"
               placeholder="#"
@@ -175,7 +177,7 @@ export function Home() {
                 setGoNumber(event.target.value.trim());
               }}
             />
-            <button type="submit" disabled={!numberValid}>
+            <button type="submit" className={styles.goButton} disabled={!numberValid}>
               Go
             </button>
           </span>

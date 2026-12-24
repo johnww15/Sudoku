@@ -1,3 +1,4 @@
+import styles from './ApiStatus.module.css';
 import { useEffect, useState } from 'react';
 
 type Status =
@@ -44,7 +45,7 @@ export function ApiStatus() {
   }
 
   return (
-    <p role="status" style={{ textAlign: 'center', fontSize: '0.75rem', opacity: 0.7 }}>
+    <p role="status" className={styles.status}>
       {text}
     </p>
   );

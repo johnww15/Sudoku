@@ -22,15 +22,23 @@ interface GameplayOptionsProps {
   onChange: (patch: Partial<Settings>) => void;
   /** Class for each option's label, so the settings page and the in-game panel can look different. */
   optionClassName: string;
+  /** Class for each checkbox itself, so its size and focus ring are set by a class, not an element selector. */
+  inputClassName: string;
 }
 
 /** The gameplay checkboxes, shared by the settings screen and the in-game panel. */
-export function GameplayOptions({ settings, onChange, optionClassName }: GameplayOptionsProps) {
+export function GameplayOptions({
+  settings,
+  onChange,
+  optionClassName,
+  inputClassName,
+}: GameplayOptionsProps) {
   return (
     <>
       {OPTIONS.map(({ key, label }) => (
         <label key={key} className={optionClassName}>
           <input
+            className={inputClassName}
             type="checkbox"
             checked={settings[key]}
             onChange={(event) => {

@@ -53,19 +53,19 @@
   margin: 0;
 }
 
-.summary div {
+.summaryItem {
   padding: 0.5rem;
   border-radius: 0.75rem;
   background: var(--key-bg);
   text-align: center;
 }
 
-.summary dt {
+.summaryLabel {
   color: var(--text-muted);
   font-size: 0.75rem;
 }
 
-.summary dd {
+.summaryValue {
   margin: 0;
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
@@ -84,21 +84,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-.table th,
-.table td {
+.cell {
   padding: 0.5rem 0.25rem;
   border-bottom: 1px solid var(--line);
   text-align: right;
 }
 
-.table th:first-child {
+.rowHeader {
+  composes: cell;
   text-align: left;
 }
 
-.table thead th {
+.headCell {
+  composes: cell;
   color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+.headCellStart {
+  composes: headCell;
+  text-align: left;
 }
 
 .recentSection {
