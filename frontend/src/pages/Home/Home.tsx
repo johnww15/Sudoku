@@ -14,6 +14,7 @@ import {
   RECORDS_QUERY_KEY,
   useRecordStore,
 } from '../../features/persistence/records';
+import { InstallCard } from '../../features/pwa/PwaPrompts';
 import { useGameStore } from '../../features/persistence/saved';
 import type { SavedGame } from '../../features/persistence/saved';
 
@@ -207,6 +208,7 @@ export function Home() {
         Settings
       </button>
 
+      <InstallCard />
       <ApiStatus />
     </main>
   );

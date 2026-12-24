@@ -119,6 +119,17 @@ backend/src/
   routes/    health and puzzles   db/  connection, schema, env loading
 ```
 
+## Installable app (PWA)
+
+The app can be added to a phone's home screen and opens full screen. `vite-plugin-pwa` (Workbox, config in `frontend/vite.config.ts`) builds the manifest and the service worker; the code is in `frontend/src/features/pwa`.
+
+- **Offline shell:** scripts, styles, the page and icons are precached, so every screen opens with no connection. The service worker is only registered in production builds; `npm run dev` has none.
+- **What is cached from the API (the rules):** only `GET /api/puzzles`, network first with a 4 second timeout, kept for 7 days (30 entries). That is public puzzle data. Nothing else under `/api` is ever stored, and `/api` is never answered with the page. When accounts arrive (SUD-012), keep it that way: authenticated responses must not be added to the cache.
+- **Install card:** shown on Home when the browser can install the app (Android, desktop Chrome and Edge), or with Share, Add to Home Screen instructions on iPhone and iPad. Dismissing it is remembered for 30 days (`sudoku.install-dismissed` in `localStorage`). Hidden once the app is installed.
+- **Updates:** the service worker uses `registerType: 'prompt'`. A new version downloads in the background and a Refresh notice appears; the page never reloads by itself, and the notice is never shown during a game (`/play`). Leaving a game saves it, so refreshing resumes where the player stopped. An open app checks for a new version hourly.
+- **Icons:** `frontend/public/icons` (192, 512, maskable 512, Apple touch icon) and `favicon.svg`, all drawn from `icons/icon.svg`.
+- **Try it locally:** `npm run build -w @sudoku/frontend`, then `npx vite preview` in `frontend`, open it in Chrome and use the install button; turn on offline mode in DevTools to check the shell.
+
 ## Puzzle engine
 
 `shared/src/engine` holds a solver and difficulty grader with no runtime dependencies. It runs in the browser and on the server.

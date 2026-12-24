@@ -6,6 +6,7 @@ import { Home } from './pages/Home/Home';
 import { Play } from './pages/Play/Play';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { Stats } from './pages/Stats/Stats';
+import { UpdateNotice } from './features/pwa/PwaPrompts';
 import { useApplySettings } from './features/theme/useApplySettings';
 
 export function AppRoutes() {
@@ -31,6 +32,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AppRoutes />
+        <UpdateNotice />
       </BrowserRouter>
     </QueryClientProvider>
   );
