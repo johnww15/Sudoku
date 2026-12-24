@@ -14,14 +14,19 @@ export const DIFFICULTY_ORDER: readonly Difficulty[] = ['easy', 'medium', 'hard'
  *
  * A puzzle's level is the hardest technique level it needs (see `TECHNIQUES` in human-solver.ts,
  * where each technique's `level` and `weight` live). The score, the sum of the weights of every
- * step taken, is a tiebreaker: a puzzle is promoted to a level when its score reaches that
+ * step taken, can lift a puzzle higher: it is promoted to a level when its score reaches that
  * level's `minScore`, even if it only needs easier techniques.
+ *
+ * Easy and Medium both need only singles, so the score is what separates them. A singles-only
+ * puzzle scores about one point per empty cell (plus one per hidden single), so a score of 40 or
+ * more means roughly 41 or fewer givens. Pairs, pointing pairs and box/line reduction make a puzzle
+ * Hard; triples, X-Wing, XY-Wing and Swordfish make it Insane.
  */
 export const DIFFICULTY_THRESHOLDS: Readonly<Record<Difficulty, { minScore: number }>> = {
   easy: { minScore: 0 },
-  medium: { minScore: 100 },
-  hard: { minScore: 160 },
-  insane: { minScore: 260 },
+  medium: { minScore: 40 },
+  hard: { minScore: 100 },
+  insane: { minScore: 200 },
 };
 
 export interface Grade {

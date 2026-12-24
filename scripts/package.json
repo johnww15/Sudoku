@@ -7,6 +7,7 @@
     "grade": "tsx src/grade.ts",
     "typecheck": "tsc -p tsconfig.json",
     "generate": "tsx src/generate.ts",
+    "regrade": "tsx src/regrade.ts",
     "theme:build": "tsx src/theme-css.ts"
   },
   "dependencies": {

@@ -36,12 +36,12 @@ Daily puzzles, leaderboards, multiplayer, social login/SSO, email of any kind, n
 
 Difficulty is defined by the **hardest solving technique required**, with a technique score as a tiebreaker. Puzzles never require guessing/backtracking. Given-count ranges are guides, not the definition.
 
-| Level  | Techniques required (cumulative)                                               | Typical givens |
-| ------ | ------------------------------------------------------------------------------ | -------------- |
-| Easy   | Naked singles, hidden singles                                                  | 38–45          |
-| Medium | + naked/hidden pairs, pointing pairs, box/line reduction                       | 32–37          |
-| Hard   | + naked/hidden triples, X-Wing                                                 | 27–31          |
-| Insane | + XY-Wing, Swordfish, and at least one of the advanced techniques is mandatory | 22–26          |
+| Level  | Techniques required (cumulative)                                           | Typical givens |
+| ------ | -------------------------------------------------------------------------- | -------------- |
+| Easy   | Naked singles, hidden singles; technique score under 40 (about 42+ givens) | 42–48          |
+| Medium | Same singles, but a score of 40 or more (fewer givens, more work)          | 30–40          |
+| Hard   | + naked/hidden pairs, pointing pairs, box/line reduction                   | 22–26          |
+| Insane | + naked/hidden triples, X-Wing, XY-Wing, Swordfish                         | 22–28          |
 
 Thresholds are tunable constants in `shared/` and re-grading existing puzzles is a script, not a migration.
 

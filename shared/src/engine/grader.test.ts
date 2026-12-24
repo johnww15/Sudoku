@@ -8,7 +8,7 @@ import { checkPuzzle, solve } from './solver';
 import { createState } from './state';
 import { randomPuzzle } from './test-helpers';
 
-const ADVANCED = ['xyWing', 'swordfish'];
+const ADVANCED = ['nakedTriple', 'hiddenTriple', 'xWing', 'xyWing', 'swordfish'];
 
 /** Unique puzzles that the supported techniques cannot finish (they would need guessing). */
 const BEYOND_TECHNIQUES = [
@@ -44,7 +44,7 @@ describe('graded corpus', () => {
       expect(result.grid).toEqual(solve(grid));
     });
 
-    it('only needs advanced techniques when it is Insane', () => {
+    it('only needs triples, fish or wings when it is Insane', () => {
       const used = Object.keys(gradePuzzle(entry.puzzle).techniqueCounts);
       const advanced = used.some((name) => ADVANCED.includes(name));
       expect(advanced).toBe(entry.difficulty === 'insane');
@@ -53,11 +53,11 @@ describe('graded corpus', () => {
 });
 
 describe('gradePuzzle', () => {
-  it('grades the sample puzzle as easy and reports its details', () => {
+  it('grades the sample puzzle as medium and reports its details', () => {
     const grade = gradePuzzle(SAMPLE_PUZZLE.puzzle);
     expect(grade.status).toBe('unique');
     expect(grade.solutionCount).toBe(1);
-    expect(grade.difficulty).toBe('easy');
+    expect(grade.difficulty).toBe('medium');
     expect(grade.givens).toBe(30);
     expect(grade.score).toBeGreaterThan(0);
     expect(Object.values(grade.techniqueCounts).reduce((a, b) => a + (b ?? 0), 0)).toBeGreaterThan(
@@ -66,7 +66,7 @@ describe('gradePuzzle', () => {
   });
 
   it('accepts a grid of numbers as well as a string', () => {
-    expect(gradePuzzle(parsePuzzle(SAMPLE_PUZZLE.puzzle)).difficulty).toBe('easy');
+    expect(gradePuzzle(parsePuzzle(SAMPLE_PUZZLE.puzzle)).difficulty).toBe('medium');
   });
 
   it('gives no difficulty to a puzzle with several solutions', () => {
