@@ -61,85 +61,95 @@ export function Home() {
 
   return (
     <main className={styles.home}>
-      <h1 className={styles.title}>Sudoku</h1>
-      <p className={styles.lead}>Choose a difficulty</p>
+      {/* Two groups, so a short landscape screen can stand them side by side instead of
+          scrolling: what starts a game, and what leaves for somewhere else. */}
+      <div className={styles.primary}>
+        <header className={styles.header}>
+          <h1 className={styles.title}>Sudoku</h1>
+          <p className={styles.lead}>Choose a difficulty</p>
+        </header>
 
-      {conflict && (
-        <ResumeConflictDialog
-          saved={conflict.saved}
-          onResume={() => void navigate(playPath(conflict.saved.difficulty))}
-          onDiscard={() => {
-            abandonSavedGame(conflict.saved, { records, gameStore, achievements })
-              .then(() => navigate(conflict.path))
-              .catch(reportFailure('discard the game in progress'));
-          }}
-          onCancel={() => {
-            setConflict(null);
-          }}
-        />
-      )}
+        {conflict && (
+          <ResumeConflictDialog
+            saved={conflict.saved}
+            onResume={() => void navigate(playPath(conflict.saved.difficulty))}
+            onDiscard={() => {
+              abandonSavedGame(conflict.saved, { records, gameStore, achievements })
+                .then(() => navigate(conflict.path))
+                .catch(reportFailure('discard the game in progress'));
+            }}
+            onCancel={() => {
+              setConflict(null);
+            }}
+          />
+        )}
 
-      {inProgress && !conflict && (
-        <button
-          type="button"
-          className={styles.resume}
-          onClick={() => void navigate(playPath(inProgress.difficulty))}
-        >
-          <span className={styles.levelName}>Resume</span>
-          <span className={styles.levelBlurb}>
-            {LEVEL_INFO[inProgress.difficulty].label} #{inProgress.number} {'·'}{' '}
-            {formatElapsed(inProgress.elapsedMs)}
-          </span>
-        </button>
-      )}
+        {inProgress && !conflict && (
+          <button
+            type="button"
+            className={styles.resume}
+            onClick={() => void navigate(playPath(inProgress.difficulty))}
+          >
+            <span className={styles.levelName}>Resume</span>
+            <span className={styles.levelBlurb}>
+              {LEVEL_INFO[inProgress.difficulty].label} #{inProgress.number} {'·'}{' '}
+              {formatElapsed(inProgress.elapsedMs)}
+            </span>
+          </button>
+        )}
 
-      <ul className={styles.levels}>
-        {DIFFICULTY_ORDER.map((level) => (
-          <li key={level}>
-            <button type="button" className={styles.level} onClick={() => start(playPath(level))}>
-              <span className={styles.levelName}>{LEVEL_INFO[level].label}</span>
-              <span className={styles.levelBlurb}>{LEVEL_INFO[level].blurb}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+        <ul className={styles.levels}>
+          {DIFFICULTY_ORDER.map((level) => (
+            <li key={level}>
+              <button type="button" className={styles.level} onClick={() => start(playPath(level))}>
+                <span className={styles.levelName}>{LEVEL_INFO[level].label}</span>
+                <span className={styles.levelBlurb}>{LEVEL_INFO[level].blurb}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      {last && (
-        <button
-          type="button"
-          className={styles.secondary}
-          onClick={() => start(playPath(last.difficulty, last.number, randomSeed()))}
-        >
-          Play again: {LEVEL_INFO[last.difficulty].label} #{last.number}
-        </button>
-      )}
+      <div className={styles.side}>
+        {last && (
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => start(playPath(last.difficulty, last.number, randomSeed()))}
+          >
+            Play again: {LEVEL_INFO[last.difficulty].label} #{last.number}
+          </button>
+        )}
 
-      <GoToPuzzle onGo={goTo} />
+        <GoToPuzzle onGo={goTo} />
 
-      <button
-        type="button"
-        className={styles.secondary}
-        onClick={() => void navigate(ROUTES.stats)}
-      >
-        Stats
-      </button>
-      <button
-        type="button"
-        className={styles.secondary}
-        onClick={() => void navigate(ROUTES.achievements)}
-      >
-        Achievements
-      </button>
-      <button
-        type="button"
-        className={styles.secondary}
-        onClick={() => void navigate(ROUTES.settings)}
-      >
-        Settings
-      </button>
+        <nav className={styles.nav} aria-label="Other pages">
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => void navigate(ROUTES.stats)}
+          >
+            Stats
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => void navigate(ROUTES.achievements)}
+          >
+            Achievements
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => void navigate(ROUTES.settings)}
+          >
+            Settings
+          </button>
+        </nav>
 
-      <InstallCard />
-      <ApiStatus />
+        <InstallCard />
+        <ApiStatus />
+      </div>
     </main>
   );
 }

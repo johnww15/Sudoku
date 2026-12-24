@@ -46,3 +46,31 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* On a short landscape screen the two choices sit side by side rather than one above the other. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .conflict {
+    gap: 0.375rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .conflictTitle {
+    font-size: 1rem;
+  }
+
+  .conflictText {
+    font-size: 0.8125rem;
+  }
+
+  .conflictActions {
+    flex-direction: row;
+  }
+
+  .conflictPrimary,
+  .conflictSecondary {
+    flex: 1;
+    min-height: 2.5rem;
+    min-width: 0;
+    font-size: 0.875rem;
+  }
+}
