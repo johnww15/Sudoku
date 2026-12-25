@@ -17,6 +17,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:db": "npm run test:db -w @sudoku/backend",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

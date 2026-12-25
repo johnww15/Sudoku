@@ -47,6 +47,17 @@ npm run db:migrate     # applies backend/drizzle migrations over the direct conn
 - Change the schema in `backend/src/db/schema.ts`, run `npm run db:generate`, review the SQL in `backend/drizzle/`, then migrate. Try migrations on a branch first (`neon checkout dev --create`) before applying them to production.
 - `neon.ts` declares the Neon services for the project; `neon deploy` applies it.
 
+### Database tests
+
+`npm run test:db` applies every migration to an empty database and runs the queries against it. CI runs it on each pull request. To run it locally, start a Postgres 18 server, for example with Docker:
+
+```sh
+docker run --rm -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sudoku_test postgres:18
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/sudoku_test npm run test:db
+```
+
+The tests **erase the database**, so they only accept a local one whose name ends in `_test`, and they never read `DATABASE_URL`.
+
 ## Deployment (Vercel)
 
 One Vercel project serves both the frontend and the API, so the browser only talks to a single origin (cookies are first-party, no CORS).
