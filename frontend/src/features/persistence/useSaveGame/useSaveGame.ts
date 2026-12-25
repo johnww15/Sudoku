@@ -59,12 +59,11 @@ export function useSaveGame(store: GameStore, meta: Meta) {
   return useCallback(
     (state: GameState, progress: GameProgress & { failed: boolean }) => {
       if (state.status === 'solved' || progress.failed) {
-        // A finished game is not offered for resume.
+        // Stop writing. `finishGame` clears the saved game once the result is recorded.
         if (timer.current !== null) clearTimeout(timer.current);
         timer.current = null;
         latest.current = null;
         written.current = null;
-        store.clear().catch(reportFailure('clear the finished game'));
         return;
       }
       const previous = latest.current;
@@ -86,6 +85,6 @@ export function useSaveGame(store: GameStore, meta: Meta) {
         flush();
       }
     },
-    [store, flush],
+    [flush],
   );
 }
