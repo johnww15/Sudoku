@@ -7,3 +7,6 @@ export const USERNAME_MAX_LENGTH = 20;
 export const USERNAME_PATTERN = /^[A-Za-z0-9_]+$/;
 export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 128;
+
+/** Most games one import request may carry. */
+export const GAMES_MAX_BATCH = 100;

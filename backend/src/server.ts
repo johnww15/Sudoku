@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app/app';
+import { createGameStore } from './games/gameStore/gameStore';
 import { createAccountStore } from './auth/accountStore/accountStore';
 import { getDatabase } from './db/db';
 import { loadLocalEnv } from './db/env';
@@ -12,6 +13,7 @@ const app = createApp({
   checkDatabase: () => checkDatabase(getDatabase()),
   puzzles: createPuzzleStore(getDatabase),
   accounts: createAccountStore(getDatabase),
+  games: createGameStore(getDatabase),
 });
 const port = Number(process.env.PORT ?? 3001);
 

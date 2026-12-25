@@ -4,6 +4,9 @@ import type { HealthResponse, PuzzlesResponse } from '@sudoku/shared/api';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { addAuthRoutes } from '../auth/authRoutes/authRoutes';
+import { currentAccount } from '../auth/currentAccount';
+import { addGameRoutes } from '../games/gameRoutes/gameRoutes';
+import type { GameStore } from '../games/gameStore/gameStore';
 import type { AccountStore } from '../auth/accountStore/accountStore';
 import type { DatabaseStatus } from '../routes/health';
 import type { PuzzleStore } from '../routes/puzzles/puzzles';
@@ -14,9 +17,11 @@ export interface AppDependencies {
   puzzles: PuzzleStore;
   /** Without it the account endpoints do not exist. */
   accounts?: AccountStore;
+  /** Saved games, which need accounts. */
+  games?: GameStore;
 }
 
-export function createApp({ checkDatabase, puzzles, accounts }: AppDependencies) {
+export function createApp({ checkDatabase, puzzles, accounts, games }: AppDependencies) {
   const app = new Hono().basePath('/api');
 
   app.notFound((c) => fail(c, 404, 'not_found', 'No such endpoint.'));
@@ -56,7 +61,14 @@ export function createApp({ checkDatabase, puzzles, accounts }: AppDependencies)
         if (!puzzle) return fail(c, 404, 'not_found', 'No puzzle has that number.');
         return c.json({ puzzles: [puzzle] } satisfies PuzzlesResponse);
       }
-      const picked = await puzzles.pick({ difficulty, count, exclude });
+      // A signed-in player is also spared the puzzles finished on their other devices.
+      const account = accounts && games ? await currentAccount(c, accounts) : null;
+      const seen = account && games ? await games.completedPuzzleIds(account.id) : [];
+      const picked = await puzzles.pick({
+        difficulty,
+        count,
+        exclude: [...new Set([...exclude, ...seen])],
+      });
       return c.json({ puzzles: picked } satisfies PuzzlesResponse);
     } catch (error) {
       console.error('Puzzle lookup failed:', error instanceof Error ? error.message : error);
@@ -65,6 +77,7 @@ export function createApp({ checkDatabase, puzzles, accounts }: AppDependencies)
   });
 
   if (accounts) addAuthRoutes(app, accounts);
+  if (accounts && games) addGameRoutes(app, accounts, games);
 
   return app;
 }

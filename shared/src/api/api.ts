@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DIFFICULTY_ORDER } from '../engine/grader/grader';
 
 import {
+  GAMES_MAX_BATCH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PUZZLES_MAX_COUNT,
@@ -59,4 +60,30 @@ export const registerBodySchema = z.object({
 export const loginBodySchema = z.object({
   username: z.string().min(1).max(USERNAME_MAX_LENGTH),
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
+
+const MAX_ELAPSED_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** One finished game sent to the account. `id` is the device's own, which makes retries harmless. */
+export const finishedGameSchema = z.object({
+  id: z.string().min(1).max(100),
+  puzzleId: z.uuid('Unknown puzzle.'),
+  difficulty: z.enum(DIFFICULTY_ORDER, 'Unknown difficulty.'),
+  number: z.int().min(1).max(1_000_000),
+  status: z.enum(['completed', 'abandoned', 'failed'], 'Unknown result.'),
+  elapsedMs: z.int().min(0).max(MAX_ELAPSED_MS, 'The time is not believable.'),
+  mistakes: z.int().min(0).max(10_000),
+  hintsUsed: z.int().min(0).max(3, 'A game has at most three hints.'),
+  endedAt: z.int().min(0),
+});
+
+export type FinishedGame = z.infer<typeof finishedGameSchema>;
+
+/**
+ * Body of both save endpoints. `username` says whose games these are, so a queue left by one
+ * player is never filed under another who has since signed in. Games are checked one at a time.
+ */
+export const saveGamesBodySchema = z.object({
+  username: z.string(),
+  games: z.array(z.unknown()).min(1).max(GAMES_MAX_BATCH),
 });

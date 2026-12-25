@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { fetchMe } from '../../../api/account';
+import { rememberAccount } from '../rememberedAccount';
 import { ACCOUNT_QUERY_KEY } from '../../../constants/queryKeys';
 import type { UserDto } from '@sudoku/shared/responses';
 
@@ -10,9 +11,18 @@ import type { UserDto } from '@sudoku/shared/responses';
  */
 export function useAccount() {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ACCOUNT_QUERY_KEY, queryFn: fetchMe, retry: false });
+  const query = useQuery({
+    queryKey: ACCOUNT_QUERY_KEY,
+    queryFn: async () => {
+      const user = await fetchMe();
+      rememberAccount(user?.username ?? null);
+      return user;
+    },
+    retry: false,
+  });
   const setUser = useCallback(
     (user: UserDto | null) => {
+      rememberAccount(user?.username ?? null);
       queryClient.setQueryData(ACCOUNT_QUERY_KEY, user);
     },
     [queryClient],

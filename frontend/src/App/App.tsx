@@ -10,6 +10,7 @@ import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { Stats } from '../pages/Stats/Stats';
 import { InstallProvider } from '../features/pwa/InstallProvider/InstallProvider';
 import { UpdateNotice } from '../features/pwa/PwaPrompts/PwaPrompts';
+import { SyncProvider } from '../features/sync/SyncProvider/SyncProvider';
 import { useApplySettings } from '../features/theme/useApplySettings/useApplySettings';
 
 export function AppRoutes() {
@@ -36,7 +37,9 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <InstallProvider>
-          <AppRoutes />
+          <SyncProvider>
+            <AppRoutes />
+          </SyncProvider>
           <UpdateNotice />
         </InstallProvider>
       </BrowserRouter>

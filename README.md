@@ -131,6 +131,7 @@ frontend/src/
   api/  constants/  types/  hooks/   fetch helpers, routes and query keys, shared types, shared hooks
   components/                     shared UI: ApiStatus/, ErrorBoundary/
   features/account/               login and registration form, who is signed in
+  features/sync/                  queue of games for the account, upload offer, history
   pages/                          one folder per screen: Home/ (+ components/), Play/, Completion/, Stats/, SettingsPage/
   features/
     game/        Game/, components/ (Board, NumberPad, ActionBar, SettingsPanel), hooks/ (puzzle loading, finishing a game, keyboard, notice), logic/ (start, abandon and finish a game; keys, stopwatch, haptics), levels.ts
@@ -145,6 +146,7 @@ shared/src/
 backend/src/
   app/  server.ts  vercel.ts     app factory and entry points
   auth/        account routes, account store, password hashing
+  games/       saving finished games and statistics
   routes/      health, puzzles/   db/  connection, schema, env loading
 ```
 
@@ -201,13 +203,20 @@ Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&
 
 ### Accounts
 
-Optional, username and password only, with **no recovery of any kind**; the registration form says so before the account is created. An account does not sync anything yet. Guests are unaffected.
+Optional, username and password only, with **no recovery of any kind**; the registration form says so before the account is created. It keeps finished games, so statistics and history follow the player to other devices; settings, achievements and the game in progress stay on each device. Guests are unaffected.
 
 - **Endpoints:** `POST /api/auth/register`, `/login`, `/logout` and `GET /api/me`. Writes must be same-origin JSON.
 - **Passwords:** Argon2id (64 MiB, 3 passes), 10 to 128 characters, checked against a bundled list of 2,000 common ones. Only the hash is stored.
 - **Sessions:** a random token in an `HttpOnly; Secure; SameSite=Lax` cookie for 30 days. The database keeps its SHA-256, and logging out deletes it.
 - **Rate limits** (counted in Postgres, keys hashed): login 5 per username and 20 per address each 15 minutes; registration 5 per address and per username each hour. Anyone can use up a username's attempts, which locks it for up to 15 minutes.
 - **Testing on a phone:** the cookie is `Secure`, so signing in works on `https` and on `localhost`, but not on a plain `http` address on your network. Use a Vercel deployment.
+
+### Saved games
+
+- **What is sent:** a game finished while signed in is queued on the device and sent at once; if that fails it goes when the app next opens or the connection returns. Saving the same game twice has no effect.
+- **Guest games** are sent only if the player chooses "Upload your guest progress" on the Account screen, and can then be removed from the device.
+- **Endpoints:** `POST /api/games` (one), `POST /api/games/import` (up to 100) and `GET /api/stats?timeZone=`. Statistics are worked out from the games by the same `computeStats` as on the device. A signed-in player is also not served puzzles finished elsewhere.
+- **Checks** are for sanity, not anti-cheat: the puzzle must exist, at most 3 hints, and a win needs at least half a second per empty cell. An account holds at most 10,000 games.
 
 ### Themes and settings
 
@@ -221,7 +230,7 @@ Every colour comes from a design token. The tokens live in one typed object, `TH
 
 ### Data kept on the device
 
-Everything below lives in the browser (IndexedDB through `idb-keyval`, falling back to memory where it is unavailable, plus `localStorage` for settings). None of it is sent to the server yet, with or without an account.
+Everything below lives in the browser (IndexedDB through `idb-keyval`, falling back to memory where it is unavailable, plus `localStorage` for settings). Only finished games are sent to the server, and only for a signed-in player or one who chooses to upload them.
 
 | Key                                | What                                                                                                                                                                                      | Where in the code                         |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |

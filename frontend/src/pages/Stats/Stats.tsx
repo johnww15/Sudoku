@@ -1,12 +1,10 @@
-import { computeStats, DIFFICULTY_ORDER, formatElapsed } from '@sudoku/shared';
-import { useQuery } from '@tanstack/react-query';
+import { DIFFICULTY_ORDER, formatElapsed } from '@sudoku/shared';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { LEVEL_INFO } from '../../features/game/levels';
-import { RECORDS_QUERY_KEY } from '../../constants/queryKeys';
 import { ROUTES } from '../../constants/routes';
-import { useRecordStore } from '../../features/persistence/records/records';
 import type { GameRecord, RecordStatus } from '../../features/persistence/records/records';
+import { useHistory } from '../../features/sync/useHistory/useHistory';
 import styles from './Stats.module.css';
 
 const STATUS_LABEL: Record<RecordStatus, string> = {
@@ -30,17 +28,8 @@ function describe(record: GameRecord): string {
 
 export function Stats() {
   const navigate = useNavigate();
-  const store = useRecordStore();
-  const records = useQuery({
-    queryKey: RECORDS_QUERY_KEY,
-    queryFn: () => store.list(),
-    gcTime: 0,
-  });
-  const stats = useMemo(() => computeStats(records.data ?? []), [records.data]);
-  const recent = useMemo(
-    () => [...(records.data ?? [])].sort((a, b) => b.endedAt - a.endedAt),
-    [records.data],
-  );
+  const { isPending, games, stats, source } = useHistory();
+  const recent = useMemo(() => [...games].sort((a, b) => b.endedAt - a.endedAt), [games]);
 
   return (
     <main className={styles.page}>
@@ -51,7 +40,15 @@ export function Stats() {
         <h1 className={styles.title}>Stats</h1>
       </header>
 
-      {records.isPending ? (
+      {source !== 'device' && (
+        <p className={styles.source}>
+          {source === 'account'
+            ? 'From your account'
+            : 'Couldn’t reach your account. Showing this device’s games.'}
+        </p>
+      )}
+
+      {isPending ? (
         <p className={styles.empty}>Loading</p>
       ) : stats.played === 0 ? (
         <section className={styles.emptyState}>
