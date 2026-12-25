@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import boundaries from './lint/boundaries.mjs';
 
 export default tseslint.config(
   {
@@ -21,6 +22,11 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
     },
+  },
+  {
+    files: ['{shared,backend,frontend,scripts}/**/*.{ts,tsx,js,mjs}'],
+    plugins: { local: { rules: { boundaries } } },
+    rules: { 'local/boundaries': 'error' },
   },
   {
     files: ['frontend/**/*.{ts,tsx}'],

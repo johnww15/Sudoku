@@ -1,7 +1,7 @@
-import type { AchievementsApi } from '../../achievements/AchievementsContext';
-import { abandonedRecord } from '../records/records';
-import type { RecordStore } from '../records/records';
-import type { GameStore, SavedGame } from '../saved/saved';
+import type { AchievementsApi } from '../../../achievements/AchievementsContext';
+import { abandonedRecord } from '../../../persistence/records/records';
+import type { RecordStore } from '../../../persistence/records/records';
+import type { GameStore, SavedGame } from '../../../persistence/saved/saved';
 
 export interface AbandonStores {
   records: RecordStore;
