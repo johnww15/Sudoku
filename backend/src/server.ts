@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app/app';
+import { createAchievementStore } from './achievements/achievementStore/achievementStore';
 import { createGameStore } from './games/gameStore/gameStore';
 import { createAccountStore } from './auth/accountStore/accountStore';
 import { getDatabase } from './db/db';
@@ -14,6 +15,7 @@ const app = createApp({
   puzzles: createPuzzleStore(getDatabase),
   accounts: createAccountStore(getDatabase),
   games: createGameStore(getDatabase),
+  achievements: createAchievementStore(getDatabase),
 });
 const port = Number(process.env.PORT ?? 3001);
 

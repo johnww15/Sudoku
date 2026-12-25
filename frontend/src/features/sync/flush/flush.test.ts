@@ -13,7 +13,7 @@ const record = (n: number): GameRecord =>
   );
 
 const acceptAll = (_username: string, games: GameRecord[]): Promise<SaveGamesResponse> =>
-  Promise.resolve({ accepted: games.map((game) => game.id), rejected: [] });
+  Promise.resolve({ accepted: games.map((game) => game.id), rejected: [], unlocked: [] });
 
 async function setup(total: number) {
   const all = Array.from({ length: total }, (_, n) => record(n + 1));

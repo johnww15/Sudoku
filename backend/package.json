@@ -35,6 +35,9 @@
   "exports": {
     "./db": "./src/db/db.ts",
     "./env": "./src/db/env.ts",
+    "./achievements": "./src/achievements/award/award.ts",
+    "./achievement-store": "./src/achievements/achievementStore/achievementStore.ts",
+    "./game-store": "./src/games/gameStore/gameStore.ts",
     "./schema": "./src/db/schema.ts"
   }
 }

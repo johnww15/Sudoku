@@ -57,7 +57,7 @@ describe('saving games', () => {
     const { post, saved } = setup();
     await post('games', body(game('a')));
     const response = await post('games', body(game('a')));
-    expect(await response.json()).toEqual({ accepted: ['a'], rejected: [] });
+    expect(await response.json()).toEqual({ accepted: ['a'], rejected: [], unlocked: [] });
     expect(saved.size).toBe(1);
   });
 
@@ -67,6 +67,7 @@ describe('saving games', () => {
     expect(await response.json()).toEqual({
       accepted: ['a'],
       rejected: [{ id: 'b', reason: 'The time is not believable.' }],
+      unlocked: [],
     });
     expect(saved.size).toBe(1);
   });

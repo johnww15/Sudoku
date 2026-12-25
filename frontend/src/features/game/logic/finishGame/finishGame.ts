@@ -22,7 +22,7 @@ export interface FinishedPuzzle {
 export interface FinishStores {
   records: RecordStore;
   gameStore: GameStore;
-  achievements: AchievementsApi;
+  achievements: Pick<AchievementsApi, 'report'>;
 }
 
 /**

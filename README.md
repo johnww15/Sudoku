@@ -218,6 +218,13 @@ Optional, username and password only, with **no recovery of any kind**; the regi
 - **Endpoints:** `POST /api/games` (one), `POST /api/games/import` (up to 100) and `GET /api/stats?timeZone=`. Statistics are worked out from the games by the same `computeStats` as on the device. A signed-in player is also not served puzzles finished elsewhere.
 - **Checks** are for sanity, not anti-cheat: the puzzle must exist, at most 3 hints, and a win needs at least half a second per empty cell. An account holds at most 10,000 games.
 
+### Achievements on the account
+
+- **The server decides.** After saving games it runs the same engine as the app over everything the account holds. A device can never claim an achievement; it sends the themes it has tried, its calendar's time zone, and when it unlocked things, which can only move an earned date earlier.
+- **On the device** the account's unlocks are kept beside the guest's own, so they show offline and are not announced twice. Logging out removes them.
+- **Endpoints:** `GET` and `POST /api/achievements`.
+- **After changing the catalogue,** run `npm run achievements:backfill -w @sudoku/scripts` against the database (it asks for `--confirm-production` there). It only ever adds, so it is safe to repeat.
+
 ### Themes and settings
 
 Every colour comes from a design token. The tokens live in one typed object, `THEMES` in `shared/src/theme/theme.ts`, for four themes: Light, Dark, High contrast and AMOLED black (plus System, which follows the device and changes live). Settings (`/settings`, also reachable from Home and from the in-game panel) fit one screen without scrolling, in one column upright and two columns sideways or on a wide screen: Gameplay (highlights, digit-first, notes, three strikes, vibration) and Appearance (theme as a drop-down, board size, digit size, left-handed layout, motion).

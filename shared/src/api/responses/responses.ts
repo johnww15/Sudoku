@@ -81,10 +81,25 @@ export const gameSchema = z.object({
 
 export type GameDto = z.infer<typeof gameSchema>;
 
+export const unlockSchema = z.object({ code: z.string(), unlockedAt: z.int() });
+
+/** `GET` and `POST /api/achievements`: everything the account holds. */
+export const achievementsResponseSchema = z.object({
+  unlocks: z.array(unlockSchema),
+  /** How far along each achievement is, by code, never past its target. */
+  progress: z.record(z.string(), z.number()),
+  /** Those this request unlocked. */
+  unlocked: z.array(unlockSchema),
+});
+
+export type AchievementsResponse = z.infer<typeof achievementsResponseSchema>;
+
 /** `POST /api/games` and `/api/games/import`: which games are now safely in the account. */
 export const saveGamesResponseSchema = z.object({
   accepted: z.array(z.string()),
   rejected: z.array(z.object({ id: z.string(), reason: z.string() })),
+  /** Achievements these games unlocked on the account. */
+  unlocked: z._default(z.array(unlockSchema), []),
 });
 
 export type SaveGamesResponse = z.infer<typeof saveGamesResponseSchema>;
