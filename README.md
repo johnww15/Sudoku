@@ -107,6 +107,7 @@ Run from the repository root.
 ├── shared/     Types and logic shared by frontend and backend (includes the solver and difficulty grader)
 ├── scripts/    Command-line tools (puzzle grader)
 ├── docs/       Specification
+├── lint/       Local ESLint rule for the module boundaries
 └── .github/    CI workflow and pull request template
 ```
 
@@ -131,9 +132,9 @@ frontend/src/
   components/                     shared UI: ApiStatus/, ErrorBoundary/
   pages/                          one folder per screen: Home/ (+ components/), Play/, Completion/, Stats/, SettingsPage/
   features/
-    game/        Game/, components/ (Board, NumberPad, ActionBar, SettingsPanel), hooks/ (puzzle loading, finishing a game, keyboard, notice), logic/ (keys, stopwatch, haptics), levels.ts
+    game/        Game/, components/ (Board, NumberPad, ActionBar, SettingsPanel), hooks/ (puzzle loading, finishing a game, keyboard, notice), logic/ (start, abandon and finish a game; keys, stopwatch, haptics), levels.ts
     achievements/  settings/  theme/  pwa/
-    persistence/                  game records, saved game, useSaveGame, abandonGame
+    persistence/                  game records, saved game, useSaveGame
   test/                           Vitest setup
 shared/src/
   engine/      solver/, grader/, generator/, techniques/, symmetry/ (+ bits, state, human-solver)

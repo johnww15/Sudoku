@@ -1,8 +1,8 @@
 import { createGame, SAMPLE_PUZZLE } from '@sudoku/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { createMemoryRecordStore } from '../records/records';
-import { createMemoryGameStore } from '../saved/saved';
-import type { SavedGame } from '../saved/saved';
+import { createMemoryRecordStore } from '../../../persistence/records/records';
+import { createMemoryGameStore } from '../../../persistence/saved/saved';
+import type { SavedGame } from '../../../persistence/saved/saved';
 import { abandonSavedGame } from './abandonGame';
 
 const saved: SavedGame = {

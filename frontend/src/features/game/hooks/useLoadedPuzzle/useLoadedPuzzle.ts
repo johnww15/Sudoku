@@ -5,7 +5,7 @@ import { useLocation } from 'react-router';
 import { fetchNewPuzzle, fetchPuzzleByNumber } from '../../../../api/api';
 import { reportFailure } from '../../../../logic/reportFailure/reportFailure';
 import { useAchievements } from '../../../achievements/AchievementsContext';
-import { abandonSavedGame } from '../../../persistence/abandonGame/abandonGame';
+import { abandonSavedGame } from '../../logic/abandonGame/abandonGame';
 import { useRecordStore } from '../../../persistence/records/records';
 import { useGameStore } from '../../../persistence/saved/saved';
 import { randomSeed } from '../../levels';

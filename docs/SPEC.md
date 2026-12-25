@@ -262,6 +262,11 @@ The same rules apply in `frontend/src`, `shared/src` and `backend/src`, so a dev
 6. **Shared types and constants** do not live in component files. Routes, query keys and board constants are in `constants/`; types used by several features are in `types/`.
 7. **Handle rejections, do not silence them.** A promise nobody awaits ends in `.catch(reportFailure('…'))`, so a failed background write is logged instead of vanishing into an unhandled rejection. `void` is reserved for a call whose type is `void | Promise<void>` and so has no `.catch` to call — in practice React Router's `navigate`. Where ignoring a failure is genuinely right, `.catch(() => {})` carries a comment saying why.
 8. **Move files with `git mv`** and update imports in the same commit, so history follows the file.
+9. **Imports go one way.** `npm run lint` enforces this (`lint/boundaries.mjs`).
+   - Packages: `shared` imports no app package and no React. `frontend` and `backend` import `shared` only. `scripts` may also import `backend`, for the database.
+   - Frontend folders, from the top: `App` and `main.tsx`, then `pages/`, then `features/`, then the shared folders (`api/`, `components/`, `constants/`, `hooks/`, `logic/`, `types/`). A folder never imports one above it.
+   - Between features: `game` may use `achievements`, `persistence` and `settings`; `achievements` may use `persistence` and `theme`; `theme` may use `settings`. `persistence`, `settings` and `pwa` use no other feature. A new dependency is added to this list and to the rule together, and must not make a cycle.
+   - Test files follow the package rules but not the folder rules, because a test may render a whole screen (rule 2).
 
 ## 10. Data Model (PostgreSQL)
 
