@@ -130,6 +130,7 @@ frontend/src/
   App/                            routes and the app-wide test
   api/  constants/  types/  hooks/   fetch helpers, routes and query keys, shared types, shared hooks
   components/                     shared UI: ApiStatus/, ErrorBoundary/
+  features/account/               login and registration form, who is signed in
   pages/                          one folder per screen: Home/ (+ components/), Play/, Completion/, Stats/, SettingsPage/
   features/
     game/        Game/, components/ (Board, NumberPad, ActionBar, SettingsPanel), hooks/ (puzzle loading, finishing a game, keyboard, notice), logic/ (start, abandon and finish a game; keys, stopwatch, haptics), levels.ts
@@ -143,6 +144,7 @@ shared/src/
   theme/  api/  testing/ (fixtures and helpers)   index.ts  the public barrel
 backend/src/
   app/  server.ts  vercel.ts     app factory and entry points
+  auth/        account routes, account store, password hashing
   routes/      health, puzzles/   db/  connection, schema, env loading
 ```
 
@@ -151,7 +153,7 @@ backend/src/
 The app can be added to a phone's home screen and opens full screen. `vite-plugin-pwa` (Workbox, config in `frontend/vite.config.ts`) builds the manifest and the service worker; the code is in `frontend/src/features/pwa`.
 
 - **Offline shell:** scripts, styles, the page and icons are precached, so every screen opens with no connection. The service worker is only registered in production builds; `npm run dev` has none.
-- **What is cached from the API (the rules):** only `GET /api/puzzles`, network first with a 4 second timeout, kept for 7 days (30 entries). That is public puzzle data. Nothing else under `/api` is ever stored, and `/api` is never answered with the page. When accounts arrive (SUD-012), keep it that way: authenticated responses must not be added to the cache.
+- **What is cached from the API (the rules):** only `GET /api/puzzles`, network first with a 4 second timeout, kept for 7 days (30 entries). That is public puzzle data. Nothing else under `/api` is ever stored, and `/api` is never answered with the page. Keep it that way: responses about an account (`/api/me`, `/api/auth/*`) must never be cached.
 - **Install hint and button:** the app never takes layout space on Home for this. Once, a few seconds after Home opens, a closable snackbar says the app can be added from Settings (with an Install button where the browser has its own install dialog, or a Settings button on iPhone and iPad). It is shown a single time (`sudoku.install-hint-seen` in `localStorage`) and only where something can be done: Chrome, Edge and Samsung Internet on Android and desktop, and Safari on iOS. Settings has an "Add to home screen" row that is always there: it opens the browser dialog where there is one, gives the Share, Add to Home Screen steps on iPhone and iPad, and elsewhere (Firefox, for instance, has no install API) says the browser cannot install with one tap and where to look in its menu. The row reads "Added" once the app is installed. `InstallProvider` catches the browser's one-time install event above the routes so both screens can use it.
 - **Updates:** the service worker uses `registerType: 'prompt'`. A new version downloads in the background and a Refresh notice appears; the page never reloads by itself, and the notice is never shown during a game (`/play`). Leaving a game saves it, so refreshing resumes where the player stopped. An open app checks for a new version hourly.
 - **Icons:** `frontend/public/icons` (192, 512, maskable 512, Apple touch icon) and `favicon.svg`, all drawn from `icons/icon.svg`.
@@ -197,6 +199,16 @@ Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&
 - **Repeats:** puzzles finished on this device are sent as `exclude` so new games do not repeat them. If a player has finished every puzzle of a level, repeats are served in disguise with a short notice. Replaying a finished puzzle always goes through `disguisePuzzle` with a random seed kept in the URL, so reloading shows the same view.
 - **Errors:** a crash while rendering shows a "Something went wrong" panel (Reload, Home) instead of a blank page.
 
+### Accounts
+
+Optional, username and password only, with **no recovery of any kind**; the registration form says so before the account is created. An account does not sync anything yet. Guests are unaffected.
+
+- **Endpoints:** `POST /api/auth/register`, `/login`, `/logout` and `GET /api/me`. Writes must be same-origin JSON.
+- **Passwords:** Argon2id (64 MiB, 3 passes), 10 to 128 characters, checked against a bundled list of 2,000 common ones. Only the hash is stored.
+- **Sessions:** a random token in an `HttpOnly; Secure; SameSite=Lax` cookie for 30 days. The database keeps its SHA-256, and logging out deletes it.
+- **Rate limits** (counted in Postgres, keys hashed): login 5 per username and 20 per address each 15 minutes; registration 5 per address and per username each hour. Anyone can use up a username's attempts, which locks it for up to 15 minutes.
+- **Testing on a phone:** the cookie is `Secure`, so signing in works on `https` and on `localhost`, but not on a plain `http` address on your network. Use a Vercel deployment.
+
 ### Themes and settings
 
 Every colour comes from a design token. The tokens live in one typed object, `THEMES` in `shared/src/theme/theme.ts`, for four themes: Light, Dark, High contrast and AMOLED black (plus System, which follows the device and changes live). Settings (`/settings`, also reachable from Home and from the in-game panel) fit one screen without scrolling, in one column upright and two columns sideways or on a wide screen: Gameplay (highlights, digit-first, notes, three strikes, vibration) and Appearance (theme as a drop-down, board size, digit size, left-handed layout, motion).
@@ -209,7 +221,7 @@ Every colour comes from a design token. The tokens live in one typed object, `TH
 
 ### Data kept on the device
 
-Everything below lives in the browser (IndexedDB through `idb-keyval`, falling back to memory where it is unavailable, plus `localStorage` for settings). Nothing is sent to the server yet.
+Everything below lives in the browser (IndexedDB through `idb-keyval`, falling back to memory where it is unavailable, plus `localStorage` for settings). None of it is sent to the server yet, with or without an account.
 
 | Key                                | What                                                                                                                                                                                      | Where in the code                         |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |

@@ -22,9 +22,28 @@
 }
 
 .header {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+}
+
+/* In the corner beside the title, so signing in takes no height from the choices. */
+.account {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: calc(50% - 4.5rem);
+  min-height: 2.25rem;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .title {
@@ -73,6 +92,7 @@
   cursor: pointer;
 }
 
+.account:focus-visible,
 .choice:focus-visible,
 .navLink:focus-visible {
   outline: 3px solid var(--focus-ring);

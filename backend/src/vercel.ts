@@ -1,6 +1,7 @@
 import { attachDatabasePool } from '@vercel/functions';
 import { handle } from 'hono/vercel';
 import { createApp } from './app/app';
+import { createAccountStore } from './auth/accountStore/accountStore';
 import { getDatabase, getDatabasePool } from './db/db';
 import { checkDatabase } from './routes/health';
 import { createPuzzleStore } from './routes/puzzles/puzzles';
@@ -19,6 +20,7 @@ function database() {
 const app = createApp({
   checkDatabase: () => checkDatabase(database()),
   puzzles: createPuzzleStore(database),
+  accounts: createAccountStore(database),
 });
 
 export const GET = handle(app);

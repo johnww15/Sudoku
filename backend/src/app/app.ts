@@ -1,33 +1,30 @@
 import { APP_NAME } from '@sudoku/shared';
 import { puzzleQuerySchema } from '@sudoku/shared/api';
-import type {
-  ApiErrorCode,
-  ErrorResponse,
-  HealthResponse,
-  PuzzlesResponse,
-} from '@sudoku/shared/api';
+import type { HealthResponse, PuzzlesResponse } from '@sudoku/shared/api';
 import { Hono } from 'hono';
-import type { Context } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { secureHeaders } from 'hono/secure-headers';
+import { addAuthRoutes } from '../auth/authRoutes/authRoutes';
+import type { AccountStore } from '../auth/accountStore/accountStore';
 import type { DatabaseStatus } from '../routes/health';
 import type { PuzzleStore } from '../routes/puzzles/puzzles';
+import { fail } from './fail';
 
 export interface AppDependencies {
   checkDatabase: () => Promise<DatabaseStatus>;
   puzzles: PuzzleStore;
+  /** Without it the account endpoints do not exist. */
+  accounts?: AccountStore;
 }
 
-/** Every error response goes through here, so they all have the one shape. */
-function fail(c: Context, status: ContentfulStatusCode, code: ApiErrorCode, message: string) {
-  return c.json({ error: { code, message } } satisfies ErrorResponse, status);
-}
-
-export function createApp({ checkDatabase, puzzles }: AppDependencies) {
+export function createApp({ checkDatabase, puzzles, accounts }: AppDependencies) {
   const app = new Hono().basePath('/api');
 
   app.notFound((c) => fail(c, 404, 'not_found', 'No such endpoint.'));
+  app.use(secureHeaders());
   app.onError((error, c) => {
-    console.error('Unhandled API error:', error.message);
+    // A failed query's own message lists its parameters, which can include a password hash.
+    const reason = error.cause instanceof Error ? error.cause.message : error.name;
+    console.error('Unhandled API error:', reason);
     return fail(c, 500, 'internal', 'Something went wrong.');
   });
 
@@ -66,6 +63,8 @@ export function createApp({ checkDatabase, puzzles }: AppDependencies) {
       return fail(c, 503, 'unavailable', 'Puzzles are unavailable right now.');
     }
   });
+
+  if (accounts) addAuthRoutes(app, accounts);
 
   return app;
 }

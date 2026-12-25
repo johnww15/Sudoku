@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { RECORDS_QUERY_KEY, SAVED_QUERY_KEY } from '../../constants/queryKeys';
 import { playPath, ROUTES } from '../../constants/routes';
+import { useAccount } from '../../features/account/useAccount/useAccount';
 import { useAchievements } from '../../features/achievements/AchievementsContext';
 import { LEVEL_INFO, randomSeed } from '../../features/game/levels';
 import { abandonSavedGame } from '../../features/game/logic/abandonGame/abandonGame';
@@ -22,6 +23,7 @@ export function Home() {
   const gameStore = useGameStore();
   const records = useRecordStore();
   const achievements = useAchievements();
+  const { user, isError: accountUnknown } = useAccount();
 
   const resumable = useQuery({
     queryKey: SAVED_QUERY_KEY,
@@ -66,6 +68,16 @@ export function Home() {
   return (
     <main className={styles.home}>
       <header className={styles.header}>
+        {(user !== undefined || accountUnknown) && (
+          <button
+            type="button"
+            className={styles.account}
+            aria-label={user ? `Account: ${user.username}` : undefined}
+            onClick={() => void navigate(ROUTES.account)}
+          >
+            {user ? user.username : 'Log in'}
+          </button>
+        )}
         <h1 className={styles.title}>Sudoku</h1>
         <p className={styles.lead}>Choose a difficulty</p>
       </header>
