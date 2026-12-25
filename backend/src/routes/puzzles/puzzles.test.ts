@@ -1,3 +1,4 @@
+import { errorResponseSchema, puzzlesResponseSchema } from '@sudoku/shared/api';
 import type { PuzzleDto } from '@sudoku/shared/api';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app/app';
@@ -6,7 +7,11 @@ import type { PuzzleStore } from './puzzles';
 const ID_A = '11111111-1111-4111-8111-111111111111';
 const ID_B = '22222222-2222-4222-8222-222222222222';
 
-const puzzle = (id: string, number: number, difficulty = 'hard'): PuzzleDto => ({
+const puzzle = (
+  id: string,
+  number: number,
+  difficulty: PuzzleDto['difficulty'] = 'hard',
+): PuzzleDto => ({
   id,
   difficulty,
   number,
@@ -30,6 +35,12 @@ describe('GET /api/puzzles', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ puzzles: [puzzle(ID_A, 7)] });
     expect(pick).toHaveBeenCalledWith({ difficulty: 'hard', count: 1, exclude: [] });
+  });
+
+  it('answers in the shape the client checks for', async () => {
+    const pick = () => Promise.resolve([puzzle(ID_A, 7)]);
+    const res = await appWith({ pick }).request('/api/puzzles?difficulty=hard');
+    expect(puzzlesResponseSchema.parse(await res.json()).puzzles).toEqual([puzzle(ID_A, 7)]);
   });
 
   it('passes count and the exclude list through', async () => {
@@ -56,7 +67,7 @@ describe('GET /api/puzzles', () => {
   it('returns 404 when that number does not exist', async () => {
     const res = await appWith({}).request('/api/puzzles?difficulty=hard&number=99999');
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'not_found' });
+    expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
   });
 
   it.each([
@@ -78,9 +89,9 @@ describe('GET /api/puzzles', () => {
     const pick = vi.fn();
     const res = await appWith({ pick }).request(url);
     expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string; issues: unknown[] };
-    expect(body.error).toBe('invalid_query');
-    expect(body.issues.length).toBeGreaterThan(0);
+    const { error } = errorResponseSchema.parse(await res.json());
+    expect(error.code).toBe('invalid_query');
+    expect(error.message).not.toBe('');
     expect(pick).not.toHaveBeenCalled();
   });
 
@@ -91,7 +102,7 @@ describe('GET /api/puzzles', () => {
     }).request('/api/puzzles?difficulty=easy');
     expect(res.status).toBe(503);
     const body = await res.text();
-    expect(JSON.parse(body)).toEqual({ error: 'unavailable' });
+    expect(errorResponseSchema.parse(JSON.parse(body)).error.code).toBe('unavailable');
     expect(body).not.toContain('secret-host');
     log.mockRestore();
   });

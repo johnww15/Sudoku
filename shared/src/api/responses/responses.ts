@@ -1,0 +1,47 @@
+import * as z from 'zod/mini';
+import { DIFFICULTY_ORDER } from '../../engine/grader/grader';
+
+/**
+ * Response bodies. The API builds its answers to these types and the client checks what it receives
+ * against them. Unknown fields are dropped, not rejected, so the API can add to a response without
+ * breaking an installed app that has not updated yet (see SPEC 11).
+ *
+ * Written with `zod/mini` and kept apart from the request schemas because the app ships this file.
+ */
+export const puzzleSchema = z.object({
+  id: z.string().check(z.minLength(1)),
+  difficulty: z.enum(DIFFICULTY_ORDER),
+  number: z.int().check(z.minimum(1)),
+  /** 81 cells, row by row, with 0 for an empty one. */
+  givens: z.string().check(z.regex(/^[0-9]{81}$/)),
+  /** Included so the client can check moves offline. */
+  solution: z.string().check(z.regex(/^[1-9]{81}$/)),
+});
+
+export type PuzzleDto = z.infer<typeof puzzleSchema>;
+
+export const puzzlesResponseSchema = z.object({ puzzles: z.array(puzzleSchema) });
+
+export type PuzzlesResponse = z.infer<typeof puzzlesResponseSchema>;
+
+/** A status report, not an error: an unhealthy API answers 503 with this same shape. */
+export const healthResponseSchema = z.object({
+  ok: z.boolean(),
+  app: z.string(),
+  db: z.enum(['ok', 'error']),
+  schemaVersion: z.optional(z.nullable(z.string())),
+});
+
+export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+export type ApiErrorCode = 'invalid_query' | 'not_found' | 'unavailable' | 'internal';
+
+/**
+ * The body of every error response. `code` is read as any string, so a new code does not break
+ * an older client.
+ */
+export const errorResponseSchema = z.object({
+  error: z.object({ code: z.string(), message: z.string() }),
+});
+
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;

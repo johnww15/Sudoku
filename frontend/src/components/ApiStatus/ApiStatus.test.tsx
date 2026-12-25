@@ -9,7 +9,7 @@ describe('ApiStatus', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
-        json: () => Promise.resolve({ ok: true, db: 'ok', schemaVersion: '1' }),
+        json: () => Promise.resolve({ ok: true, app: 'Sudoku', db: 'ok', schemaVersion: '1' }),
       }),
     );
     render(<ApiStatus />);
@@ -19,7 +19,9 @@ describe('ApiStatus', () => {
   it('reports a database error from a 503 health response', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ json: () => Promise.resolve({ ok: false, db: 'error' }) }),
+      vi.fn().mockResolvedValue({
+        json: () => Promise.resolve({ ok: false, app: 'Sudoku', db: 'error' }),
+      }),
     );
     render(<ApiStatus />);
     expect(await screen.findByText('API: ok · Database: error')).toBeInTheDocument();

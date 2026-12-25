@@ -1,3 +1,4 @@
+import { healthResponseSchema } from '@sudoku/shared/responses';
 import styles from './ApiStatus.module.css';
 import { useEffect, useState } from 'react';
 
@@ -5,12 +6,6 @@ type Status =
   | { state: 'loading' }
   | { state: 'ready'; api: 'ok'; db: 'ok' | 'error'; schemaVersion?: string }
   | { state: 'unreachable' };
-
-interface HealthResponse {
-  ok: boolean;
-  db?: 'ok' | 'error';
-  schemaVersion?: string;
-}
 
 /** Walking-skeleton status line: proves the browser reaches the API and the API reaches the database. */
 export function ApiStatus() {
@@ -20,12 +15,12 @@ export function ApiStatus() {
     const controller = new AbortController();
     fetch('/api/health', { signal: controller.signal })
       .then(async (response) => {
-        const body = (await response.json()) as HealthResponse;
+        const body = healthResponseSchema.parse(await response.json());
         setStatus({
           state: 'ready',
           api: 'ok',
-          db: body.db === 'ok' ? 'ok' : 'error',
-          schemaVersion: body.schemaVersion,
+          db: body.db,
+          schemaVersion: body.schemaVersion ?? undefined,
         });
       })
       .catch((error: unknown) => {

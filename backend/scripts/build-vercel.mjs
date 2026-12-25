@@ -14,6 +14,8 @@ await build({
   target: 'node24',
   packages: 'external',
   alias: {
+    '@sudoku/shared/responses': root('../../shared/src/api/responses/responses.ts'),
+    '@sudoku/shared/limits': root('../../shared/src/api/limits.ts'),
     '@sudoku/shared/api': root('../../shared/src/api/api.ts'),
     '@sudoku/shared': root('../../shared/src/index.ts'),
   },

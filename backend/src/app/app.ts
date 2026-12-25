@@ -1,7 +1,14 @@
 import { APP_NAME } from '@sudoku/shared';
 import { puzzleQuerySchema } from '@sudoku/shared/api';
-import type { PuzzlesResponse } from '@sudoku/shared/api';
+import type {
+  ApiErrorCode,
+  ErrorResponse,
+  HealthResponse,
+  PuzzlesResponse,
+} from '@sudoku/shared/api';
 import { Hono } from 'hono';
+import type { Context } from 'hono';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { DatabaseStatus } from '../routes/health';
 import type { PuzzleStore } from '../routes/puzzles/puzzles';
 
@@ -10,32 +17,37 @@ export interface AppDependencies {
   puzzles: PuzzleStore;
 }
 
+/** Every error response goes through here, so they all have the one shape. */
+function fail(c: Context, status: ContentfulStatusCode, code: ApiErrorCode, message: string) {
+  return c.json({ error: { code, message } } satisfies ErrorResponse, status);
+}
+
 export function createApp({ checkDatabase, puzzles }: AppDependencies) {
   const app = new Hono().basePath('/api');
+
+  app.notFound((c) => fail(c, 404, 'not_found', 'No such endpoint.'));
+  app.onError((error, c) => {
+    console.error('Unhandled API error:', error.message);
+    return fail(c, 500, 'internal', 'Something went wrong.');
+  });
 
   app.get('/health', async (c) => {
     try {
       const { schemaVersion } = await checkDatabase();
-      return c.json({ ok: true, app: APP_NAME, db: 'ok', schemaVersion });
+      return c.json({ ok: true, app: APP_NAME, db: 'ok', schemaVersion } satisfies HealthResponse);
     } catch (error) {
       console.error('Health check failed:', error instanceof Error ? error.message : error);
-      return c.json({ ok: false, app: APP_NAME, db: 'error' }, 503);
+      return c.json({ ok: false, app: APP_NAME, db: 'error' } satisfies HealthResponse, 503);
     }
   });
 
   app.get('/puzzles', async (c) => {
     const parsed = puzzleQuerySchema.safeParse(c.req.query());
     if (!parsed.success) {
-      return c.json(
-        {
-          error: 'invalid_query',
-          issues: parsed.error.issues.map((issue) => ({
-            path: issue.path.join('.'),
-            message: issue.message,
-          })),
-        },
-        400,
+      const problems = parsed.error.issues.map(
+        (issue) => `${issue.path.join('.')}: ${issue.message}`,
       );
+      return fail(c, 400, 'invalid_query', problems.join('; '));
     }
     const { difficulty, count, exclude, number } = parsed.data;
 
@@ -44,14 +56,14 @@ export function createApp({ checkDatabase, puzzles }: AppDependencies) {
       c.header('Cache-Control', 'no-store');
       if (number !== undefined) {
         const puzzle = await puzzles.byNumber(difficulty, number);
-        if (!puzzle) return c.json({ error: 'not_found' }, 404);
+        if (!puzzle) return fail(c, 404, 'not_found', 'No puzzle has that number.');
         return c.json({ puzzles: [puzzle] } satisfies PuzzlesResponse);
       }
       const picked = await puzzles.pick({ difficulty, count, exclude });
       return c.json({ puzzles: picked } satisfies PuzzlesResponse);
     } catch (error) {
       console.error('Puzzle lookup failed:', error instanceof Error ? error.message : error);
-      return c.json({ error: 'unavailable' }, 503);
+      return fail(c, 503, 'unavailable', 'Puzzles are unavailable right now.');
     }
   });
 

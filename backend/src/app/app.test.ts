@@ -1,3 +1,4 @@
+import { errorResponseSchema } from '@sudoku/shared/api';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from './app';
 import type { PuzzleStore } from '../routes/puzzles/puzzles';
@@ -49,5 +50,23 @@ describe('GET /api/health', () => {
     });
     const res = await app.request('/api/nope');
     expect(res.status).toBe(404);
+    expect(errorResponseSchema.parse(await res.json()).error.code).toBe('not_found');
+  });
+
+  it('answers an unexpected error in the same shape, without leaking it', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const app = createApp({
+      checkDatabase: () => Promise.resolve({ schemaVersion: null }),
+      puzzles: noPuzzles,
+    });
+    app.get('/boom', () => {
+      throw new Error('secret-host');
+    });
+    const res = await app.request('/api/boom');
+    expect(res.status).toBe(500);
+    const body = await res.text();
+    expect(errorResponseSchema.parse(JSON.parse(body)).error.code).toBe('internal');
+    expect(body).not.toContain('secret-host');
+    log.mockRestore();
   });
 });

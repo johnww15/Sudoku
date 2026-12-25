@@ -1,13 +1,12 @@
 import type { Difficulty } from '@sudoku/shared';
-import type { PuzzleDto, PuzzlesResponse } from '@sudoku/shared/api';
-
-/** Mirrors the server's cap on `exclude`. */
-const MAX_EXCLUDE = 200;
+import { PUZZLES_MAX_EXCLUDE } from '@sudoku/shared/limits';
+import { puzzlesResponseSchema } from '@sudoku/shared/responses';
+import type { PuzzleDto } from '@sudoku/shared/responses';
 
 async function requestPuzzle(params: URLSearchParams): Promise<PuzzleDto> {
   const response = await fetch(`/api/puzzles?${params.toString()}`);
   if (!response.ok) throw new Error(`The puzzle service answered ${response.status}`);
-  const body = (await response.json()) as PuzzlesResponse;
+  const body = puzzlesResponseSchema.parse(await response.json());
   const puzzle = body.puzzles[0];
   if (!puzzle) throw new Error('The puzzle service returned no puzzle');
   return puzzle;
@@ -19,7 +18,7 @@ export function fetchNewPuzzle(
   exclude: readonly string[],
 ): Promise<PuzzleDto> {
   const params = new URLSearchParams({ difficulty });
-  if (exclude.length > 0) params.set('exclude', exclude.slice(-MAX_EXCLUDE).join(','));
+  if (exclude.length > 0) params.set('exclude', exclude.slice(-PUZZLES_MAX_EXCLUDE).join(','));
   return requestPuzzle(params);
 }
 

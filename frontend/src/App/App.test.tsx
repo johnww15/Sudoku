@@ -174,6 +174,21 @@ describe('play screen', () => {
     expect(await screen.findByText('Puzzle #2')).toBeInTheDocument();
   });
 
+  it('shows the error screen for a malformed puzzle instead of playing it', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        Response.json({
+          puzzles: [
+            { id: PUZZLE_ID, difficulty: 'easy', number: 3, givens: '123', solution: '456' },
+          ],
+        }),
+      ),
+    );
+    renderApp('/play?difficulty=easy');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('Puzzle #3')).not.toBeInTheDocument();
+  });
+
   it('sends unknown difficulties back home', () => {
     renderApp('/play?difficulty=nope');
     expect(screen.getByRole('heading', { name: 'Unknown difficulty' })).toBeInTheDocument();
