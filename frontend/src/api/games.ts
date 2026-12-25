@@ -1,0 +1,37 @@
+import { GAMES_MAX_BATCH } from '@sudoku/shared/limits';
+import {
+  errorResponseSchema,
+  saveGamesResponseSchema,
+  statsResponseSchema,
+} from '@sudoku/shared/responses';
+import type { GameDto, SaveGamesResponse, StatsResponse } from '@sudoku/shared/responses';
+
+export const BATCH_SIZE = GAMES_MAX_BATCH;
+
+/** Saves up to `BATCH_SIZE` games to the account of `username`. Saving one twice is harmless. */
+export async function sendGames(
+  username: string,
+  games: readonly GameDto[],
+): Promise<SaveGamesResponse> {
+  const single = games.length === 1 ? games[0] : undefined;
+  const response = await fetch(single ? '/api/games' : '/api/games/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, games }),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  // One game on its own is refused with an error; sending it again would not help.
+  if (single && response.status === 400) {
+    const refusal = errorResponseSchema.parse(body);
+    return { accepted: [], rejected: [{ id: single.id, reason: refusal.error.message }] };
+  }
+  if (!response.ok) throw new Error(`Saving games answered ${response.status}`);
+  return saveGamesResponseSchema.parse(body);
+}
+
+export async function fetchStats(): Promise<StatsResponse> {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const response = await fetch(`/api/stats?${new URLSearchParams({ timeZone }).toString()}`);
+  if (!response.ok) throw new Error(`Statistics answered ${response.status}`);
+  return statsResponseSchema.parse(await response.json());
+}

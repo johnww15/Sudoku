@@ -1,16 +1,15 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { loginBodySchema, registerBodySchema } from '@sudoku/shared/api';
 import type { MeResponse } from '@sudoku/shared/api';
 import type { Context, Hono } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { createMiddleware } from 'hono/factory';
 import type { BlankEnv, BlankSchema } from 'hono/types';
 import { fail } from '../../app/fail';
+import { sameOriginJson, smallBody } from '../../app/guards';
+import { currentAccount, SESSION_COOKIE, sha256 } from '../currentAccount';
 import type { Account, AccountStore } from '../accountStore/accountStore';
 import { hashPassword, isCommonPassword, verifyPassword } from '../password/password';
 
-export const SESSION_COOKIE = 'session';
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const MINUTE = 60 * 1000;
 
@@ -22,32 +21,12 @@ export const LIMITS = {
   registerByUsername: { max: 5, windowMs: 60 * MINUTE },
 } as const;
 
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
-
 /** Vercel sets these itself, so a caller cannot choose them there. */
 function address(c: Context): string {
   return (
     c.req.header('x-real-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
   );
 }
-
-/**
- * The cookie is `SameSite=Lax`, and this also turns away writes from other sites: browsers say
- * where a request comes from, and only a JSON body (which needs a preflight) is accepted.
- */
-const sameOriginJson = createMiddleware(async (c, next) => {
-  const site = c.req.header('sec-fetch-site');
-  const json = c.req.header('content-type')?.startsWith('application/json') === true;
-  if (!json || (site !== undefined && site !== 'same-origin' && site !== 'none')) {
-    return fail(c, 403, 'forbidden', 'This request is not allowed.');
-  }
-  await next();
-});
-
-const smallBody = bodyLimit({
-  maxSize: 2048,
-  onError: (c) => fail(c, 413, 'invalid_input', 'That request is too large.'),
-});
 
 export function addAuthRoutes(app: Hono<BlankEnv, BlankSchema, '/api'>, store: AccountStore) {
   async function allowed(name: keyof typeof LIMITS, subject: string): Promise<boolean> {
@@ -132,8 +111,7 @@ export function addAuthRoutes(app: Hono<BlankEnv, BlankSchema, '/api'>, store: A
 
   app.get('/me', async (c) => {
     c.header('Cache-Control', 'no-store');
-    const token = getCookie(c, SESSION_COOKIE);
-    const account = token ? await store.findSession(sha256(token)) : null;
+    const account = await currentAccount(c, store);
     return c.json({
       user: account ? { username: account.username } : null,
     } satisfies MeResponse);

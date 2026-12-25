@@ -4,6 +4,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -79,3 +80,34 @@ export const authLimits = pgTable('auth_limits', {
   count: integer('count').notNull(),
   windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
 });
+
+export const gameStatusEnum = pgEnum('game_status', ['completed', 'abandoned', 'failed']);
+
+/** Finished games of signed-in players. Statistics are worked out from these, never stored. */
+export const games = pgTable(
+  'games',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The device's own id for the game, which makes saving it twice harmless. */
+    clientGameId: text('client_game_id').notNull(),
+    puzzleId: uuid('puzzle_id')
+      .notNull()
+      .references(() => puzzles.id),
+    /** As they were when played; a later re-grade can move the puzzle. */
+    difficulty: difficultyEnum('difficulty').notNull(),
+    number: integer('number').notNull(),
+    status: gameStatusEnum('status').notNull(),
+    elapsedMs: integer('elapsed_ms').notNull(),
+    mistakes: integer('mistakes').notNull(),
+    hintsUsed: smallint('hints_used').notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('games_user_client_unique').on(table.userId, table.clientGameId),
+    index('games_user_ended_idx').on(table.userId, table.endedAt),
+  ],
+);

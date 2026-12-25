@@ -1,0 +1,37 @@
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.text,
+.note {
+  margin: 0;
+  font-size: clamp(0.8125rem, 2.1dvh, 1rem);
+  text-align: center;
+}
+
+.note {
+  color: var(--text-muted);
+  font-size: clamp(0.75rem, 1.9dvh, 0.875rem);
+}
+
+.button {
+  min-height: clamp(2.25rem, 6dvh, 2.75rem);
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}

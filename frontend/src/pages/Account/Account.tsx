@@ -4,6 +4,7 @@ import { logOut } from '../../api/account';
 import { ROUTES } from '../../constants/routes';
 import { AccountForm } from '../../features/account/AccountForm/AccountForm';
 import { useAccount } from '../../features/account/useAccount/useAccount';
+import { UploadPrompt } from '../../features/sync/UploadPrompt/UploadPrompt';
 import { reportFailure } from '../../logic/reportFailure/reportFailure';
 import styles from './Account.module.css';
 
@@ -27,8 +28,10 @@ export function Account() {
             Signed in as <strong>{user.username}</strong>
           </p>
           <p className={styles.note}>
-            Your games, statistics and achievements are still kept on this device only.
+            Games you finish while logged in are saved to your account. Achievements and settings
+            stay on this device.
           </p>
+          <UploadPrompt key={user.username} username={user.username} />
           {logOutFailed && (
             <p role="alert" className={styles.line}>
               Couldn&rsquo;t log out. Check your connection and try again.

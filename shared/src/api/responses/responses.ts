@@ -63,3 +63,47 @@ export const errorResponseSchema = z.object({
 });
 
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
+
+/** A finished game as the account holds it; the app's game records have the same shape. */
+export const gameSchema = z.object({
+  id: z.string(),
+  puzzleId: z.string(),
+  difficulty: z.enum(DIFFICULTY_ORDER),
+  number: z.int(),
+  status: z.enum(['completed', 'abandoned', 'failed']),
+  elapsedMs: z.int(),
+  mistakes: z.int(),
+  hintsUsed: z.int(),
+  hintFree: z.boolean(),
+  /** Milliseconds since the epoch. */
+  endedAt: z.int(),
+});
+
+export type GameDto = z.infer<typeof gameSchema>;
+
+/** `POST /api/games` and `/api/games/import`: which games are now safely in the account. */
+export const saveGamesResponseSchema = z.object({
+  accepted: z.array(z.string()),
+  rejected: z.array(z.object({ id: z.string(), reason: z.string() })),
+});
+
+export type SaveGamesResponse = z.infer<typeof saveGamesResponseSchema>;
+
+const nullableTime = z.nullable(z.number());
+const bestTimes = z.object({ overall: nullableTime, hintFree: nullableTime });
+
+/** `GET /api/stats`: the statistics and the games they were worked out from, newest first. */
+export const statsResponseSchema = z.object({
+  stats: z.object({
+    played: z.int(),
+    won: z.int(),
+    failed: z.int(),
+    abandoned: z.int(),
+    winRate: z.nullable(z.number()),
+    best: z.object({ easy: bestTimes, medium: bestTimes, hard: bestTimes, insane: bestTimes }),
+    streak: z.object({ current: z.int(), longest: z.int() }),
+  }),
+  games: z.array(gameSchema),
+});
+
+export type StatsResponse = z.infer<typeof statsResponseSchema>;

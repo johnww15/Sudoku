@@ -265,7 +265,7 @@ The same rules apply in `frontend/src`, `shared/src` and `backend/src`, so a dev
 9. **Imports go one way.** `npm run lint` enforces this (`lint/boundaries.mjs`).
    - Packages: `shared` imports no app package and no React. `frontend` and `backend` import `shared` only. `scripts` may also import `backend`, for the database.
    - Frontend folders, from the top: `App` and `main.tsx`, then `pages/`, then `features/`, then the shared folders (`api/`, `components/`, `constants/`, `hooks/`, `logic/`, `types/`). A folder never imports one above it.
-   - Between features: `game` may use `achievements`, `persistence` and `settings`; `achievements` may use `persistence` and `theme`; `theme` may use `settings`. `persistence`, `settings`, `pwa` and `account` use no other feature. A new dependency is added to this list and to the rule together, and must not make a cycle.
+   - Between features: `game` may use `achievements`, `persistence` and `settings`; `achievements` may use `persistence` and `theme`; `theme` may use `settings`; `sync` may use `account` and `persistence`. `persistence`, `settings`, `pwa` and `account` use no other feature. A new dependency is added to this list and to the rule together, and must not make a cycle.
    - Test files follow the package rules but not the folder rules, because a test may render a whole screen (rule 2).
 
 ## 10. Data Model (PostgreSQL)
@@ -283,13 +283,13 @@ puzzles
   generator_version (int), canonical_hash (unique), created_at
 
 games
-  id (uuid pk), client_game_id (uuid), user_id → users, puzzle_id → puzzles,
+  id (uuid pk), client_game_id (text, the device's record id), user_id → users, puzzle_id → puzzles,
   status (in_progress|completed|abandoned), started_at, completed_at,
   elapsed_ms, hints_used (smallint 0–3), hint_free (generated: hints_used = 0),
   mistakes (int), used_auto_notes (bool), mistake_limit (nullable),
   unique (user_id, client_game_id)
 
-user_stats           -- denormalised aggregates, rebuildable from games
+user_stats           -- not built: statistics are computed from games on each request
   user_id pk, games_played, wins, wins_hint_free, current_streak_days,
   longest_streak_days, last_played_date, best_times jsonb (per difficulty, hint-free),
   per_difficulty jsonb

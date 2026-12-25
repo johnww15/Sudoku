@@ -46,6 +46,8 @@ export function playedPuzzles(records: readonly GameRecord[]): PlayedPuzzle[] {
 export interface RecordStore {
   list(): Promise<GameRecord[]>;
   add(record: GameRecord): Promise<void>;
+  /** Drops games from this device, for a player who has moved them to an account. */
+  remove(ids: readonly string[]): Promise<void>;
 }
 
 const KEY = 'game-records';
@@ -161,6 +163,15 @@ export function createIndexedDbRecordStore(): RecordStore {
         unsaved = adding;
       }
     },
+    async remove(ids) {
+      const gone = new Set(ids);
+      const kept = (entry: unknown) => !gone.has((entry as { id?: string } | null)?.id ?? '');
+      unsaved = unsaved.filter(kept);
+      memory = memory.filter(kept);
+      await update<unknown>(KEY, (stored) =>
+        Array.isArray(stored) ? (stored as unknown[]).filter(kept) : [],
+      );
+    },
   };
 }
 
@@ -170,6 +181,10 @@ export function createMemoryRecordStore(initial: GameRecord[] = []): RecordStore
     list: () => Promise.resolve(items),
     add(record) {
       items = [...items.filter((entry) => entry.id !== record.id), record];
+      return Promise.resolve();
+    },
+    remove(ids) {
+      items = items.filter((entry) => !ids.includes(entry.id));
       return Promise.resolve();
     },
   };
