@@ -3,8 +3,6 @@ import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { Database } from '../../db/db';
 import { puzzles } from '../../db/schema';
 
-type Difficulty = (typeof puzzles.difficulty.enumValues)[number];
-
 /** What the API needs from storage; tests substitute an in-memory version. */
 export interface PuzzleStore {
   /**
@@ -13,7 +11,7 @@ export interface PuzzleStore {
    */
   pick(query: Pick<PuzzleQuery, 'difficulty' | 'count' | 'exclude'>): Promise<PuzzleDto[]>;
   /** One specific puzzle, or null when the number does not exist. */
-  byNumber(difficulty: string, number: number): Promise<PuzzleDto | null>;
+  byNumber(difficulty: PuzzleQuery['difficulty'], number: number): Promise<PuzzleDto | null>;
 }
 
 const columns = {
@@ -29,15 +27,14 @@ export function createPuzzleStore(getDb: () => Database): PuzzleStore {
   return {
     async pick({ difficulty, count, exclude }) {
       const db = getDb();
-      const level = difficulty as Difficulty;
       // ORDER BY random() scans the difficulty's rows; fine for a pool of a few thousand.
       const fresh = await db
         .select(columns)
         .from(puzzles)
         .where(
           exclude.length > 0
-            ? and(eq(puzzles.difficulty, level), notInArray(puzzles.id, exclude))
-            : eq(puzzles.difficulty, level),
+            ? and(eq(puzzles.difficulty, difficulty), notInArray(puzzles.id, exclude))
+            : eq(puzzles.difficulty, difficulty),
         )
         .orderBy(sql`random()`)
         .limit(count);
@@ -46,7 +43,7 @@ export function createPuzzleStore(getDb: () => Database): PuzzleStore {
       const repeats = await db
         .select(columns)
         .from(puzzles)
-        .where(and(eq(puzzles.difficulty, level), inArray(puzzles.id, exclude)))
+        .where(and(eq(puzzles.difficulty, difficulty), inArray(puzzles.id, exclude)))
         .orderBy(sql`random()`)
         .limit(count - fresh.length);
       return [...fresh, ...repeats];
@@ -57,7 +54,7 @@ export function createPuzzleStore(getDb: () => Database): PuzzleStore {
       const rows = await db
         .select(columns)
         .from(puzzles)
-        .where(and(eq(puzzles.difficulty, difficulty as Difficulty), eq(puzzles.number, number)))
+        .where(and(eq(puzzles.difficulty, difficulty), eq(puzzles.number, number)))
         .limit(1);
       return rows[0] ?? null;
     },

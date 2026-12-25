@@ -10,6 +10,14 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./responses": {
+      "types": "./src/api/responses/responses.ts",
+      "default": "./src/api/responses/responses.ts"
+    },
+    "./limits": {
+      "types": "./src/api/limits.ts",
+      "default": "./src/api/limits.ts"
+    },
     "./api": {
       "types": "./src/api/api.ts",
       "default": "./src/api/api.ts"

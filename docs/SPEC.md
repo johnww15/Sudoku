@@ -314,7 +314,15 @@ In-progress game state (board, notes, undo stack) stays on-device by default; op
 | GET     | `/achievements`               | Definitions + unlock state and progress                             |
 | GET/PUT | `/preferences`                | Theme, palette, font, settings                                      |
 
-Conventions: Zod-validated bodies, consistent error shape `{ error: { code, message } }`, `Cache-Control` on puzzle reads off, idempotent writes.
+Conventions: Zod-validated bodies, consistent error shape `{ error: { code, message } }`, `Cache-Control` on puzzle reads off, idempotent writes. `GET /health` is a status report: it answers 503 with its usual body when the database is down.
+
+Request and response schemas live in `shared/src/api`, and the client validates every response against them; one that does not match is treated as a failed request.
+
+**Compatibility.** Installed apps keep running an old version until the player accepts an update, so the API must keep serving them:
+
+- Allowed: new endpoints, new optional query parameters, new response fields (clients ignore unknown ones), new error codes.
+- Not allowed on an existing path: removing or renaming a field, changing its type or meaning, adding a required parameter, or adding a value to a response enum such as `difficulty`.
+- A change that is not allowed gets a new path, and the old one stays until old clients are gone.
 
 ## 12. Non-Functional Requirements
 

@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { DIFFICULTY_ORDER } from '../engine/grader/grader';
 
-export const PUZZLES_MAX_COUNT = 10;
-export const PUZZLES_MAX_EXCLUDE = 200;
+import { PUZZLES_MAX_COUNT, PUZZLES_MAX_EXCLUDE } from './limits';
+
+export * from './limits';
+export * from './responses/responses';
 
 /** Query string of `GET /api/puzzles`. */
 export const puzzleQuerySchema = z
   .object({
-    difficulty: z.enum(DIFFICULTY_ORDER as [string, ...string[]]),
+    difficulty: z.enum(DIFFICULTY_ORDER),
     /** How many puzzles to return (default 1). */
     count: z.coerce.number().int().min(1).max(PUZZLES_MAX_COUNT).default(1),
     /** Comma-separated ids of puzzles the player has already seen; they are avoided where possible. */
@@ -28,16 +30,3 @@ export const puzzleQuerySchema = z
   );
 
 export type PuzzleQuery = z.infer<typeof puzzleQuerySchema>;
-
-/** A puzzle as sent to the client. `solution` is included so the client can check moves offline. */
-export interface PuzzleDto {
-  id: string;
-  difficulty: string;
-  number: number;
-  givens: string;
-  solution: string;
-}
-
-export interface PuzzlesResponse {
-  puzzles: PuzzleDto[];
-}
