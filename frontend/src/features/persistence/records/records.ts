@@ -1,6 +1,6 @@
 import type { Difficulty } from '@sudoku/shared';
 import { DIFFICULTY_ORDER } from '@sudoku/shared';
-import { get, set } from 'idb-keyval';
+import { get, update } from 'idb-keyval';
 import { createContext, useContext } from 'react';
 import type { SavedGame } from '../saved/saved';
 
@@ -117,26 +117,48 @@ export function abandonedRecord(saved: SavedGame, now?: number): GameRecord {
   );
 }
 
-/** Keeps records in IndexedDB, falling back to memory where it is unavailable (private windows). */
+const readable = (stored: unknown): GameRecord[] =>
+  Array.isArray(stored) ? stored.filter(isRecord).map(withHintFree) : [];
+
+/** `records` added to `entries`, each replacing any entry with the same id. */
+function withAdded(entries: readonly unknown[], records: readonly GameRecord[]): unknown[] {
+  const ids = new Set<unknown>(records.map((record) => record.id));
+  return [
+    ...entries.filter((entry) => !ids.has((entry as { id?: unknown } | null)?.id)),
+    ...records,
+  ];
+}
+
+/**
+ * Keeps records in IndexedDB, falling back to memory where it is unavailable (private windows).
+ * The history cannot be rebuilt, so it is never overwritten with something that was not read
+ * from it first.
+ */
 export function createIndexedDbRecordStore(): RecordStore {
+  /** The history as last read. */
   let memory: GameRecord[] = [];
+  /** Games that could not be written yet. */
+  let unsaved: GameRecord[] = [];
   return {
     async list() {
       try {
-        const stored = await get<unknown>(KEY);
-        if (Array.isArray(stored)) memory = stored.filter(isRecord).map(withHintFree);
+        memory = readable(await get<unknown>(KEY));
       } catch {
-        // storage unavailable; use what we have in memory
+        // storage unavailable; use what we last read
       }
-      return memory;
+      return readable(withAdded(memory, unsaved));
     },
     async add(record) {
-      const current = await this.list();
-      memory = [...current.filter((entry) => entry.id !== record.id), record];
+      const adding = readable(withAdded(unsaved, [record]));
       try {
-        await set(KEY, memory);
+        // Reads and writes in one transaction: if the read fails, nothing is written. Entries this
+        // version cannot read are left where they are.
+        await update<unknown>(KEY, (stored) =>
+          withAdded(Array.isArray(stored) ? stored : [], adding),
+        );
+        unsaved = unsaved.filter((entry) => !adding.some((saved) => saved.id === entry.id));
       } catch {
-        // keep the in-memory copy
+        unsaved = adding;
       }
     },
   };
