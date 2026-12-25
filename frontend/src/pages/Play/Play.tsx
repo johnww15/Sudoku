@@ -2,7 +2,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Game } from '../../features/game/Game/Game';
 import { useFinishGame } from '../../features/game/hooks/useFinishGame/useFinishGame';
 import { useLoadedPuzzle } from '../../features/game/hooks/useLoadedPuzzle/useLoadedPuzzle';
-import type { LoadedGame } from '../../features/game/hooks/useLoadedPuzzle/useLoadedPuzzle';
+import type { LoadedGame } from '../../features/game/logic/startGame/startGame';
 import { LEVEL_INFO, parseDifficulty, randomSeed } from '../../features/game/levels';
 import { SAVED_GAME_VERSION, useGameStore } from '../../features/persistence/saved/saved';
 import { useSaveGame } from '../../features/persistence/useSaveGame/useSaveGame';

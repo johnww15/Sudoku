@@ -217,6 +217,8 @@ Everything below lives in the browser (IndexedDB through `idb-keyval`, falling b
 | `achievements`                     | Unlocked achievements (`code`, `unlockedAt`, `gameId`) and the themes the player has used. What is earned is recomputed from `game-records`; this keeps when each one was unlocked.       | `frontend/src/achievements/store.ts`      |
 | `sudoku.settings` (`localStorage`) | Highlight, input and gameplay settings.                                                                                                                                                   | `frontend/src/settings/settings.ts`       |
 
+Starting, abandoning and finishing a game are plain functions that take their stores as arguments (`startGame`, `abandonSavedGame`, `finishGame`); the hooks only call them. When a game ends the result is recorded first, then the saved game is cleared, then achievements are awarded. Closing the app part way can offer a recorded game for resume again, but cannot lose the result.
+
 The in-progress game carries a `schemaVersion` (currently 3). Older versions (1 and 2) are upgraded when read; an unknown version, or data that does not belong to its puzzle, is ignored and a new game starts. Bump `SAVED_GAME_VERSION` and extend `parseSavedGame` when the stored shape changes. Statistics are never stored: `computeStats` and `personalBests` in `shared` rebuild them from the records. Achievements work the same way: the catalogue and `evaluate` live in `shared/src/achievements.ts` (pure, no browser APIs), and adding one means adding an entry to `ACHIEVEMENTS`. A corrected definition grants retroactively the next time it is evaluated.
 
 ## Conventions

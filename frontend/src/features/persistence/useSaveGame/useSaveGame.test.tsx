@@ -141,7 +141,7 @@ describe('useSaveGame', () => {
     logged.mockRestore();
   });
 
-  it('clears the saved game once it is won or failed, and writes nothing after', async () => {
+  it('writes nothing more once the game is won or failed, and leaves clearing to finishGame', async () => {
     const { store, saves, inner } = countingStore();
     const { result, unmount } = renderHook(() => useSaveGame(store, meta));
     act(() => {
@@ -153,8 +153,7 @@ describe('useSaveGame', () => {
       result.current(moved, { ...progress(5000), failed: true });
     });
     unmount();
-    await Promise.resolve();
-    expect(await inner.load()).toBeNull();
+    expect(await inner.load()).not.toBeNull();
     expect(saves).toHaveLength(1);
   });
 });
