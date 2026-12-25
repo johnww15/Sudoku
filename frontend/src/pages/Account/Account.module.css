@@ -1,0 +1,81 @@
+/* Like the other screens, built to fit without scrolling: spacing follows the screen's height. */
+.page {
+  --space: clamp(0.25rem, 1.4dvh, 0.875rem);
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space);
+  width: 100%;
+  max-width: 24rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(var(--space) + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
+    calc(var(--space) + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(2rem, 6dvh, 2.75rem);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1rem, 2.8dvh, 1.25rem);
+}
+
+.back {
+  position: absolute;
+  left: 0;
+  min-height: clamp(2rem, 6dvh, 2.75rem);
+  padding: 0 0.75rem 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signedIn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  text-align: center;
+}
+
+.line,
+.note {
+  margin: 0;
+}
+
+.note {
+  color: var(--text-muted);
+  font-size: clamp(0.75rem, 1.9dvh, 0.9375rem);
+  text-align: center;
+}
+
+.logOut {
+  min-height: clamp(2.25rem, 6dvh, 2.75rem);
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--key-bg);
+  color: var(--key-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back:focus-visible,
+.logOut:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .page {
+    max-width: 40rem;
+  }
+}

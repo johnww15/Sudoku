@@ -7,6 +7,7 @@ export const ROUTES = {
   stats: '/stats',
   settings: '/settings',
   achievements: '/achievements',
+  account: '/account',
 } as const;
 
 /** The address of a game: a fresh one, or a specific puzzle number (optionally with a replay seed). */

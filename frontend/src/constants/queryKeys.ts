@@ -2,3 +2,4 @@
 export const RECORDS_QUERY_KEY = ['records'] as const;
 export const SAVED_QUERY_KEY = ['saved-game'] as const;
 export const ACHIEVEMENTS_QUERY_KEY = ['achievements'] as const;
+export const ACCOUNT_QUERY_KEY = ['account'] as const;

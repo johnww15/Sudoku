@@ -265,7 +265,7 @@ The same rules apply in `frontend/src`, `shared/src` and `backend/src`, so a dev
 9. **Imports go one way.** `npm run lint` enforces this (`lint/boundaries.mjs`).
    - Packages: `shared` imports no app package and no React. `frontend` and `backend` import `shared` only. `scripts` may also import `backend`, for the database.
    - Frontend folders, from the top: `App` and `main.tsx`, then `pages/`, then `features/`, then the shared folders (`api/`, `components/`, `constants/`, `hooks/`, `logic/`, `types/`). A folder never imports one above it.
-   - Between features: `game` may use `achievements`, `persistence` and `settings`; `achievements` may use `persistence` and `theme`; `theme` may use `settings`. `persistence`, `settings` and `pwa` use no other feature. A new dependency is added to this list and to the rule together, and must not make a cycle.
+   - Between features: `game` may use `achievements`, `persistence` and `settings`; `achievements` may use `persistence` and `theme`; `theme` may use `settings`. `persistence`, `settings`, `pwa` and `account` use no other feature. A new dependency is added to this list and to the rule together, and must not make a cycle.
    - Test files follow the package rules but not the folder rules, because a test may render a whole screen (rule 2).
 
 ## 10. Data Model (PostgreSQL)

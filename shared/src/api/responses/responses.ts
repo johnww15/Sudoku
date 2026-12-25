@@ -34,7 +34,25 @@ export const healthResponseSchema = z.object({
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 
-export type ApiErrorCode = 'invalid_query' | 'not_found' | 'unavailable' | 'internal';
+export const userSchema = z.object({ username: z.string() });
+
+export type UserDto = z.infer<typeof userSchema>;
+
+/** `GET /api/me`, and the answer to registering or logging in. `user` is null for a guest. */
+export const meResponseSchema = z.object({ user: z.nullable(userSchema) });
+
+export type MeResponse = z.infer<typeof meResponseSchema>;
+
+export type ApiErrorCode =
+  | 'invalid_query'
+  | 'invalid_input'
+  | 'invalid_credentials'
+  | 'username_taken'
+  | 'rate_limited'
+  | 'forbidden'
+  | 'not_found'
+  | 'unavailable'
+  | 'internal';
 
 /**
  * The body of every error response. `code` is read as any string, so a new code does not break

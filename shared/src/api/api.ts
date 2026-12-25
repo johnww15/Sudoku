@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { DIFFICULTY_ORDER } from '../engine/grader/grader';
 
-import { PUZZLES_MAX_COUNT, PUZZLES_MAX_EXCLUDE } from './limits';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PUZZLES_MAX_COUNT,
+  PUZZLES_MAX_EXCLUDE,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  USERNAME_PATTERN,
+} from './limits';
 
 export * from './limits';
 export * from './responses/responses';
@@ -30,3 +38,25 @@ export const puzzleQuerySchema = z
   );
 
 export type PuzzleQuery = z.infer<typeof puzzleQuerySchema>;
+
+const USERNAME_RULE = `Usernames are ${USERNAME_MIN_LENGTH} to ${USERNAME_MAX_LENGTH} letters, numbers or underscores.`;
+const PASSWORD_RULE = `Passwords are ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters.`;
+
+/** Body of `POST /api/auth/register`. The messages never repeat what was sent. */
+export const registerBodySchema = z.object({
+  username: z
+    .string(USERNAME_RULE)
+    .min(USERNAME_MIN_LENGTH, USERNAME_RULE)
+    .max(USERNAME_MAX_LENGTH, USERNAME_RULE)
+    .regex(USERNAME_PATTERN, USERNAME_RULE),
+  password: z
+    .string(PASSWORD_RULE)
+    .min(PASSWORD_MIN_LENGTH, PASSWORD_RULE)
+    .max(PASSWORD_MAX_LENGTH, PASSWORD_RULE),
+});
+
+/** Body of `POST /api/auth/login`. Only sizes are checked: the rules may change after sign-up. */
+export const loginBodySchema = z.object({
+  username: z.string().min(1).max(USERNAME_MAX_LENGTH),
+  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
