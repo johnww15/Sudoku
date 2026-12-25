@@ -24,7 +24,7 @@
     "prepare": "husky || true",
     "db:generate": "npm run db:generate -w @sudoku/backend",
     "db:migrate": "npm run db:migrate -w @sudoku/backend",
-    "build:vercel": "npm run build:vercel -w @sudoku/backend && npm run build -w @sudoku/frontend",
+    "build:vercel": "npm run build:vercel -w @sudoku/backend && npm run build -w @sudoku/frontend && npm run migrate:production -w @sudoku/backend",
     "puzzles:generate": "npm run generate -w @sudoku/scripts --",
     "puzzles:regrade": "npm run regrade -w @sudoku/scripts --",
     "theme:build": "npm run theme:build -w @sudoku/scripts && prettier --write frontend/src/features/theme/tokens/tokens.css"
