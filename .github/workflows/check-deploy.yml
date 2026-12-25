@@ -1,8 +1,9 @@
 name: Check deploy
 
 # Checks the live site after each production deployment. A failure makes GitHub email you.
+# Vercel reports a deployment as a commit status named "Vercel", not as a GitHub deployment.
 on:
-  deployment_status:
+  status:
   workflow_dispatch:
     inputs:
       url:
@@ -16,14 +17,15 @@ jobs:
   check:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-      github.event.deployment.environment == 'Production')
+      (github.event.context == 'Vercel' &&
+      github.event.state == 'success' &&
+      contains(github.event.branches.*.name, 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.deployment.sha || github.ref }}
+          ref: ${{ github.event.sha || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
