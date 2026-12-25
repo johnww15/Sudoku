@@ -1,0 +1,34 @@
+name: Check deploy
+
+# Checks the live site after each production deployment. A failure makes GitHub email you.
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Address to check
+        default: https://sudoku-nine-khaki.vercel.app
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check:deploy -w @sudoku/scripts -- "$SITE_URL"
+        env:
+          SITE_URL: ${{ inputs.url || 'https://sudoku-nine-khaki.vercel.app' }}

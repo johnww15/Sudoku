@@ -63,16 +63,24 @@ The tests **erase the database**, so they only accept a local one whose name end
 One Vercel project serves both the frontend and the API, so the browser only talks to a single origin (cookies are first-party, no CORS).
 
 - **Project settings:** import the repository with the Root Directory set to the repository root and the Framework Preset set to Vite. Leave the build, output and install settings at their defaults; `vercel.json` sets them.
-- **Environment variables:** `DATABASE_URL` (pooled Neon connection) for Production and Preview. See `.env.example` for every variable.
+- **Environment variables:** `DATABASE_URL` (pooled Neon connection) for Production and Preview, and `DATABASE_URL_UNPOOLED` (direct connection) for Production, which the build uses to migrate. See `.env.example` for every variable.
 - **How it builds:** `vercel.json` builds the Vite app into `frontend/dist` and bundles the API (`npm run build:vercel`) into `backend/dist/vercel.js`, which the committed `api/index.js` re-exports. The bundle is needed because Vercel runs plain Node, which cannot load the shared package's TypeScript source.
-- **Migrations:** run automatically on pushes to `main` by the _Migrate_ GitHub workflow (repository secret `DATABASE_URL_UNPOOLED`), or locally with `npm run db:migrate`.
+- **Migrations:** applied by the production build (see Releases). The _Migrate_ GitHub workflow is a manual fallback.
 - **Previews:** each pull request gets its own preview of the frontend and API. Connect the Vercel–Neon integration so previews use a Neon branch database instead of production.
+
+### Releases
+
+Merging to `main` releases. The Vercel production build compiles the app and then, as its last step, applies pending migrations (`backend/scripts/migrate-production.mjs`). Preview and local builds skip that step.
+
+- **A failed migration** fails the build, so Vercel keeps serving the previous deployment.
+- **Schema changes must be backward compatible.** The old code keeps running while the new build migrates, and runs again after a rollback. Add first (new tables, nullable or defaulted columns), backfill, and remove or rename only in a later release, once no deployed code uses the old shape.
+- **After the deploy** the _Check deploy_ workflow asks the live site for `/api/health` and a puzzle of each difficulty, and fails (GitHub emails you) if either is broken or the database has fewer migrations than the released code. Run it by hand from the Actions tab, or with `npm run check:deploy -w @sudoku/scripts -- <address>`.
 
 ### Region, cold starts and rollback
 
 - **Region:** the function runs in `sin1` (Singapore, set in `vercel.json`) next to the Neon database in `ap-southeast-1`. Running it in the default US region made each health check about 0.7 s instead of about 0.3 s. Keep the two regions together if either moves.
 - **Cold start:** the first request after an idle period is slower (function start, plus Neon waking its compute if it suspended). Measured on 2026-12-02: first request about 2.1 s before the region change and about 0.45 s after it; warm requests about 0.3 s. These are single samples from one network. The app shell must not wait on the API.
-- **Roll back a deployment:** in the Vercel project open Deployments, pick the last good one and choose _Promote to Production_ (or run `vercel rollback`). Frontend and API roll back together.
+- **Roll back a deployment:** in the Vercel project open Deployments, pick the last good one and choose _Promote to Production_ (or run `vercel rollback`). Frontend and API roll back together. This does **not** undo migrations; the older code runs on the newer schema, which the compatibility rule above allows.
 - **Roll back a migration:** Drizzle migrations only move forward. To undo one, write a new migration that reverses it. If data was damaged, restore the Neon `production` branch to a point in time before the migration (Neon console, Restore). Try risky migrations on a Neon branch first.
 
 ## Scripts

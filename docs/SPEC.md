@@ -348,7 +348,9 @@ Request and response schemas live in `shared/src/api`, and the client validates 
 - **API tests:** against a Neon branch or a local Postgres container.
 - **Theme tests:** automated contrast check over every theme × palette × font combination.
 - **E2E (Playwright, mobile viewport):** guest play to completion, hint limit of 3, same-number highlight, offline play then sync, register → import guest history.
-- **CI (GitHub Actions):** lint, typecheck, test on every PR; drizzle migrations applied on deploy; scheduled workflow to top up puzzle pools.
+- **CI (GitHub Actions):** lint, typecheck, test on every PR; scheduled workflow to top up puzzle pools; a check of the live site after each production deploy.
+- **Migrations:** applied by the production build, so a failed migration stops the release. Preview builds never migrate production. _Decision (2026-12-25):_ this replaced a separate workflow that ran alongside the deploy, where new code could go live on an unmigrated database.
+- **Compatibility rule:** every schema change works with both the previous and the new code. Add, backfill, then remove in a later release. Rolling back a deployment does not undo a migration.
 - **Deploy:** one Vercel project at the repository root (static Vite build plus one bundled API function); preview deployments per PR using a Neon branch database.
 
 ## 15. Milestones

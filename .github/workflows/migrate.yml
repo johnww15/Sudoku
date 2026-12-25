@@ -1,13 +1,9 @@
 name: Migrate
 
-# Applies Drizzle migrations to the production Neon branch when main changes.
+# Manual fallback. Production is normally migrated by the Vercel production build, before the new
+# code goes live (see "Releases" in the README).
 # Requires the repository secret DATABASE_URL_UNPOOLED (direct production connection string).
 on:
-  push:
-    branches: [main]
-    paths:
-      - backend/drizzle/**
-      - backend/drizzle.config.ts
   workflow_dispatch:
 
 concurrency:

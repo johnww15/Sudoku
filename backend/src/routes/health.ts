@@ -1,22 +1,21 @@
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import type { Database } from '../db/db';
-import { SCHEMA_VERSION_KEY, appMeta } from '../db/schema';
 
 export interface DatabaseStatus {
-  /** The migrated schema version, or null when migrations have not been applied yet. */
+  /** How many migrations have been applied, or null when none ever have. */
   schemaVersion: string | null;
 }
 
-/** Proves the database is reachable and reports the schema version if it exists. */
+/** Proves the database is reachable and reports which schema it has. */
 export async function checkDatabase(db: Database): Promise<DatabaseStatus> {
-  const probe = await db.execute<{ has_meta: boolean }>(
-    sql`select to_regclass('public.app_meta') is not null as has_meta`,
+  // Drizzle records every migration it applies in this table.
+  const probe = await db.execute<{ migrated: boolean }>(
+    sql`select to_regclass('drizzle.__drizzle_migrations') is not null as migrated`,
   );
-  if (probe.rows[0]?.has_meta !== true) return { schemaVersion: null };
+  if (probe.rows[0]?.migrated !== true) return { schemaVersion: null };
 
-  const [row] = await db
-    .select({ value: appMeta.value })
-    .from(appMeta)
-    .where(eq(appMeta.key, SCHEMA_VERSION_KEY));
-  return { schemaVersion: row?.value ?? null };
+  const applied = await db.execute<{ count: string }>(
+    sql`select count(*) as count from drizzle.__drizzle_migrations`,
+  );
+  return { schemaVersion: applied.rows[0]?.count ?? null };
 }

@@ -11,4 +11,5 @@
 - [ ] Tests added or updated
 - [ ] `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` pass
 - [ ] Works at 360-430 px width and on desktop (UI changes)
+- [ ] Schema changes work with the code already deployed (add, backfill, remove later)
 - [ ] Docs updated if setup, env vars, or behaviour changed

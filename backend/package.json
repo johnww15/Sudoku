@@ -12,7 +12,8 @@
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "build:vercel": "node scripts/build-vercel.mjs"
+    "build:vercel": "node scripts/build-vercel.mjs",
+    "migrate:production": "node scripts/migrate-production.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
