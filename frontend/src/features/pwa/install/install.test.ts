@@ -1,13 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  DISMISSAL_DAYS,
-  INSTALL_DISMISSED_KEY,
-  isIos,
-  rememberDismissal,
-  wasDismissedRecently,
-} from './install';
-
-const DAY = 24 * 60 * 60 * 1000;
+import { INSTALL_HINT_SEEN_KEY, isIos, markHintSeen, wasHintSeen } from './install';
 
 describe('isIos', () => {
   it('recognises iPhone and iPad', () => {
@@ -26,21 +18,16 @@ describe('isIos', () => {
   });
 });
 
-describe('install dismissal', () => {
+describe('install hint', () => {
   beforeEach(() => localStorage.clear());
 
-  it('is not dismissed by default', () => {
-    expect(wasDismissedRecently()).toBe(false);
+  it('has not been seen by default', () => {
+    expect(wasHintSeen()).toBe(false);
   });
 
-  it('stays dismissed for the stated number of days, then expires', () => {
-    rememberDismissal(1_000);
-    expect(wasDismissedRecently(1_000 + (DISMISSAL_DAYS - 1) * DAY)).toBe(true);
-    expect(wasDismissedRecently(1_000 + (DISMISSAL_DAYS + 1) * DAY)).toBe(false);
-  });
-
-  it('ignores a corrupt stored value', () => {
-    localStorage.setItem(INSTALL_DISMISSED_KEY, 'not a number');
-    expect(wasDismissedRecently()).toBe(false);
+  it('stays seen once marked', () => {
+    markHintSeen();
+    expect(localStorage.getItem(INSTALL_HINT_SEEN_KEY)).not.toBeNull();
+    expect(wasHintSeen()).toBe(true);
   });
 });

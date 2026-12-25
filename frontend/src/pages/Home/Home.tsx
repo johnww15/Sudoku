@@ -11,7 +11,7 @@ import { abandonSavedGame } from '../../features/persistence/abandonGame/abandon
 import { playedPuzzles, useRecordStore } from '../../features/persistence/records/records';
 import { useGameStore } from '../../features/persistence/saved/saved';
 import type { SavedGame } from '../../features/persistence/saved/saved';
-import { InstallCard } from '../../features/pwa/PwaPrompts/PwaPrompts';
+import { InstallHint } from '../../features/pwa/InstallHint/InstallHint';
 import { reportFailure } from '../../logic/reportFailure/reportFailure';
 import { GoToPuzzle } from './components/GoToPuzzle/GoToPuzzle';
 import { ResumeConflictDialog } from './components/ResumeConflictDialog/ResumeConflictDialog';
@@ -178,10 +178,7 @@ export function Home() {
         </button>
       </nav>
 
-      {/* Sideways there is no room for it, and it is back as soon as the phone is turned upright. */}
-      <div className={styles.install}>
-        <InstallCard />
-      </div>
+      <InstallHint />
     </main>
   );
 }

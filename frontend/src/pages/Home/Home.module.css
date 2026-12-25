@@ -110,20 +110,11 @@
 }
 
 /*
- * Two things that do not scale with the screen are hidden where there is no height for them.
- * The sentence under the title only repeats what the cards already say, so it goes when a phone
- * is on its side. The install card is a fixed block of text, so it goes on any screen 600px tall
- * or less, which covers a phone on its side and the small upright ones; it is back as soon as
- * there is room for it.
+ * The sentence under the title only repeats what the cards already say, so it is hidden where
+ * there is no height for it, which is a phone on its side.
  */
 @media (orientation: landscape) and (max-height: 520px) {
   .lead {
-    display: none;
-  }
-}
-
-@media (max-height: 600px) {
-  .install {
     display: none;
   }
 }

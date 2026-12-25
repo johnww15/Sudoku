@@ -1,5 +1,5 @@
 .page {
-  --space: clamp(0.25rem, 1.6dvh, 1rem);
+  --space: clamp(0.25rem, 1.2dvh, 1rem);
 
   display: flex;
   flex-direction: column;
@@ -78,7 +78,7 @@
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 0.125rem 0.5rem;
+  padding: clamp(0rem, 0.25dvh, 0.125rem) 0.5rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
   background: var(--surface);
@@ -117,7 +117,24 @@
   font: inherit;
 }
 
+.fieldButton {
+  min-height: clamp(1.875rem, 4.8dvh, 2.5rem);
+  padding: 0 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--cell-bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fieldButton:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
 .fieldSelect:focus-visible,
+.fieldButton:focus-visible,
 .optionInput:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;

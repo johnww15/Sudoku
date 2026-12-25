@@ -12,6 +12,7 @@ import type {
   DigitScale,
   MotionSetting,
 } from '../../features/settings/settings/settings';
+import { InstallSetting } from '../../features/pwa/InstallSetting/InstallSetting';
 import { useSettings } from '../../features/settings/useSettings/useSettings';
 import { ROUTES } from '../../constants/routes';
 import styles from './SettingsPage.module.css';
@@ -74,6 +75,10 @@ export function SettingsPage() {
             Appearance
           </h2>
           <div className={styles.group}>
+            <InstallSetting
+              rowClassName={styles.field ?? ''}
+              buttonClassName={styles.fieldButton ?? ''}
+            />
             <label className={styles.field}>
               <span>Theme</span>
               <select

@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { INSTALL_DISMISSED_KEY } from '../install/install';
-import { InstallCard, UpdateNotice } from './PwaPrompts';
+import { UpdateNotice } from './PwaPrompts';
 
 const registered: { onNeedRefresh?: () => void; update: ReturnType<typeof vi.fn> } = {
   update: vi.fn(() => Promise.resolve()),
@@ -14,55 +13,6 @@ vi.mock('virtual:pwa-register', () => ({
     return registered.update;
   },
 }));
-
-function promptEvent(outcome: 'accepted' | 'dismissed') {
-  const event = new Event('beforeinstallprompt', { cancelable: true });
-  Object.assign(event, {
-    prompt: vi.fn(() => Promise.resolve()),
-    userChoice: Promise.resolve({ outcome }),
-  });
-  return event;
-}
-
-describe('InstallCard', () => {
-  beforeEach(() => localStorage.clear());
-
-  it('shows nothing until the browser says the app can be installed', () => {
-    render(<InstallCard />);
-    expect(screen.queryByRole('region', { name: /install/i })).not.toBeInTheDocument();
-  });
-
-  it('offers Install when the browser allows it and opens the browser dialog', async () => {
-    render(<InstallCard />);
-    const event = promptEvent('accepted');
-    act(() => {
-      window.dispatchEvent(event);
-    });
-    expect(event.defaultPrevented).toBe(true);
-    await act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Install' }));
-      return Promise.resolve();
-    });
-    expect((event as unknown as { prompt: () => void }).prompt).toHaveBeenCalled();
-    expect(screen.queryByRole('region', { name: /install/i })).not.toBeInTheDocument();
-  });
-
-  it('remembers Not now so the card does not come back', () => {
-    const { unmount } = render(<InstallCard />);
-    act(() => {
-      window.dispatchEvent(promptEvent('dismissed'));
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(localStorage.getItem(INSTALL_DISMISSED_KEY)).not.toBeNull();
-    unmount();
-
-    render(<InstallCard />);
-    act(() => {
-      window.dispatchEvent(promptEvent('dismissed'));
-    });
-    expect(screen.queryByRole('region', { name: /install/i })).not.toBeInTheDocument();
-  });
-});
 
 describe('UpdateNotice', () => {
   beforeEach(() => {
