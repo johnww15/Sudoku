@@ -116,10 +116,12 @@ describe('home screen', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Hard' }));
     fireEvent.change(screen.getByLabelText('Puzzle number'), { target: { value: '137' } });
     fireEvent.click(screen.getByRole('button', { name: 'Go' }));
-    expect(await screen.findByText('Puzzle #137')).toBeInTheDocument();
-    const url = fetchMock.mock.calls.map(([u]) => u).find((u) => u.includes('number='));
-    expect(url).toContain('number=137');
-    expect(url).toContain('difficulty=hard');
+    // The number is on screen while still loading, so it is the request that has to be waited for.
+    await waitFor(() => {
+      expect(puzzleRequests()).toEqual([expect.stringContaining('number=137')]);
+    });
+    expect(puzzleRequests()[0]).toContain('difficulty=hard');
+    expect(screen.getByText('Puzzle #137')).toBeInTheDocument();
   });
 
   it('keeps the puzzle picker behind a card, in place of the choices, until it is closed', () => {
