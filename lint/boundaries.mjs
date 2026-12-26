@@ -17,7 +17,7 @@ const FEATURES = {
   settings: [],
   pwa: [],
   account: [],
-  sync: ['account', 'achievements', 'persistence'],
+  sync: ['account', 'achievements', 'persistence', 'settings'],
 };
 
 /** Frontend folders that anything may import, and that may import only each other. */

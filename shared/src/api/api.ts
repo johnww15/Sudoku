@@ -105,3 +105,18 @@ export const syncAchievementsBodySchema = z.object({
 });
 
 export type SyncAchievementsBody = z.infer<typeof syncAchievementsBodySchema>;
+
+/** A player's settings and when they last changed one. */
+export const preferencesSchema = z.object({
+  settings: z.record(z.string().max(40), z.union([z.boolean(), z.string().max(40)])),
+  updatedAt: z.int().min(0),
+});
+
+export type Preferences = z.infer<typeof preferencesSchema>;
+
+export const putPreferencesBodySchema = z.object({
+  username: z.string(),
+  ...preferencesSchema.shape,
+});
+
+export type PutPreferencesBody = z.infer<typeof putPreferencesBodySchema>;

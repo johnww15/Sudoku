@@ -1,5 +1,3 @@
-import { THEME_SETTINGS, THEMES } from '@sudoku/shared';
-import type { ThemeSetting } from '@sudoku/shared';
 import { useLocation, useNavigate } from 'react-router';
 import { GameplayOptions } from '../../features/settings/GameplayOptions/GameplayOptions';
 import {
@@ -17,13 +15,6 @@ import { useSettings } from '../../features/settings/useSettings/useSettings';
 import { ROUTES } from '../../constants/routes';
 import styles from './SettingsPage.module.css';
 
-const THEME_LABEL: Record<ThemeSetting, string> = {
-  system: 'System',
-  light: THEMES.light.label,
-  dark: THEMES.dark.label,
-  'high-contrast': THEMES['high-contrast'].label,
-  amoled: THEMES.amoled.label,
-};
 const BOARD_LABEL: Record<BoardScale, string> = { compact: 'Compact', standard: 'Standard' };
 const DIGIT_LABEL: Record<DigitScale, string> = {
   small: 'Small',
@@ -79,22 +70,18 @@ export function SettingsPage() {
               rowClassName={styles.field ?? ''}
               buttonClassName={styles.fieldButton ?? ''}
             />
-            <label className={styles.field}>
-              <span>Theme</span>
-              <select
-                className={styles.fieldSelect}
-                value={settings.theme}
-                onChange={(event) => {
-                  update({ theme: event.target.value as ThemeSetting });
+            <div className={styles.field}>
+              <span>Theme and font</span>
+              <button
+                type="button"
+                className={styles.fieldButton}
+                onClick={() => {
+                  void navigate(ROUTES.appearance);
                 }}
               >
-                {THEME_SETTINGS.map((theme) => (
-                  <option key={theme} value={theme}>
-                    {THEME_LABEL[theme]}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Change
+              </button>
+            </div>
             <label className={styles.field}>
               <span>Board size</span>
               <select

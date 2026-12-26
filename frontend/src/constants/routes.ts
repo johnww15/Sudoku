@@ -6,6 +6,7 @@ export const ROUTES = {
   play: '/play',
   stats: '/stats',
   settings: '/settings',
+  appearance: '/appearance',
   achievements: '/achievements',
   account: '/account',
 } as const;

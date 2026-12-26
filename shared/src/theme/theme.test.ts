@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   THEME_IDS,
-  THEMES,
   TOKEN_NAMES,
   contrastRatio,
   renderPrePaintScript,
   renderThemeCss,
   resolveTheme,
 } from './theme';
+import { PALETTE_IDS } from './options';
+import { tokensFor } from './palettes';
 import type { ThemeId, TokenName } from './theme';
-
-const token = (theme: ThemeId, name: TokenName): string => THEMES[theme].tokens[name];
-const ratio = (theme: ThemeId, a: TokenName, b: TokenName): number =>
-  contrastRatio(token(theme, a), token(theme, b));
 
 /** Every background a digit or note can sit on. */
 const CELL_BACKGROUNDS: TokenName[] = ['cell-bg', 'cell-peer', 'cell-same', 'cell-selected'];
@@ -30,7 +27,16 @@ describe('contrastRatio', () => {
   });
 });
 
-describe.each(THEME_IDS)('%s theme', (theme) => {
+const COMBINATIONS = THEME_IDS.flatMap((theme) =>
+  PALETTE_IDS.map((palette) => [theme, palette] as const),
+);
+
+describe.each(COMBINATIONS)('%s theme, %s palette', (theme, palette) => {
+  const tokens = tokensFor(theme, palette);
+  const token = (_: ThemeId, name: TokenName): string => tokens[name];
+  const ratio = (_: ThemeId, a: TokenName, b: TokenName): number =>
+    contrastRatio(tokens[a], tokens[b]);
+
   it('defines every token with a usable colour', () => {
     for (const name of TOKEN_NAMES) {
       expect(token(theme, name), name).toMatch(/^(#[0-9a-f]{6}|rgb\(.+\))$/);
@@ -136,13 +142,18 @@ describe('pre-paint script', () => {
         }),
       },
     );
-    return { theme: attributes['data-theme'], color: meta.content };
+    return {
+      theme: attributes['data-theme'],
+      color: meta.content,
+      palette: attributes['data-palette'],
+      font: attributes['data-font'],
+    };
   }
   const stored = (theme: string) => JSON.stringify({ version: 2, settings: { theme } });
 
   it('applies the stored theme and its browser colour', () => {
-    expect(run(stored('amoled'), false)).toEqual({ theme: 'amoled', color: '#000000' });
-    expect(run(stored('high-contrast'), true)).toEqual({
+    expect(run(stored('amoled'), false)).toMatchObject({ theme: 'amoled', color: '#000000' });
+    expect(run(stored('high-contrast'), true)).toMatchObject({
       theme: 'high-contrast',
       color: '#ffffff',
     });
@@ -153,6 +164,13 @@ describe('pre-paint script', () => {
     expect(run(null, false).theme).toBe('light');
     expect(run(null, true).theme).toBe('dark');
     expect(run(stored('neon'), true).theme).toBe('dark');
+  });
+
+  it('applies the stored palette and font, ignoring unknown ones', () => {
+    const chosen = (palette: string, font: string) =>
+      run(JSON.stringify({ version: 2, settings: { palette, font } }), false);
+    expect(chosen('forest', 'lora')).toMatchObject({ palette: 'forest', font: 'lora' });
+    expect(chosen('neon', 'comic')).toMatchObject({ palette: 'classic', font: 'system' });
   });
 
   it('never throws on damaged storage', () => {

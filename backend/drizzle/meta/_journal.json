@@ -43,6 +43,13 @@
       "when": 1798220415578,
       "tag": "0005_spooky_morbius",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798261406595,
+      "tag": "0006_small_thunderbolts",
+      "breakpoints": true
     }
   ]
 }

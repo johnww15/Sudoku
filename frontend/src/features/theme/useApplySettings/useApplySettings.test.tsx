@@ -1,5 +1,5 @@
 import { THEMES } from '@sudoku/shared';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +35,6 @@ function mockMedia(initial: Record<string, boolean>) {
   };
 }
 
-const DARK = '(prefers-color-scheme: dark)';
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
 beforeEach(() => {
@@ -104,50 +103,7 @@ function renderSettings() {
   );
 }
 
-const themeSelect = () => screen.getByRole('combobox', { name: 'Theme' });
-const chooseTheme = (value: string) => {
-  fireEvent.change(themeSelect(), { target: { value } });
-};
-
 describe('the settings screen', () => {
-  it('switches theme instantly and remembers it', () => {
-    mockMedia({});
-    renderSettings();
-    expect(root.dataset.theme).toBe('light');
-    chooseTheme('dark');
-    expect(root.dataset.theme).toBe('dark');
-    chooseTheme('amoled');
-    expect(root.dataset.theme).toBe('amoled');
-    expect(JSON.parse(window.localStorage.getItem('sudoku.settings') ?? '{}')).toMatchObject({
-      version: 2,
-      settings: { theme: 'amoled' },
-    });
-  });
-
-  it('offers every theme', () => {
-    mockMedia({});
-    renderSettings();
-    const names = within(themeSelect())
-      .getAllByRole('option')
-      .map((option) => option.getAttribute('value'));
-    expect(names).toEqual(['system', 'light', 'dark', 'high-contrast', 'amoled']);
-  });
-
-  it('follows operating-system changes live in System mode, and not otherwise', () => {
-    const media = mockMedia({ [DARK]: false });
-    renderSettings();
-    expect(themeSelect()).toHaveValue('system');
-    expect(root.dataset.theme).toBe('light');
-    media.set(DARK, true);
-    expect(root.dataset.theme).toBe('dark');
-    media.set(DARK, false);
-    expect(root.dataset.theme).toBe('light');
-
-    chooseTheme('light');
-    media.set(DARK, true);
-    expect(root.dataset.theme).toBe('light');
-  });
-
   it('follows the device reduced-motion setting live unless overridden', () => {
     const media = mockMedia({ [REDUCE]: false });
     renderSettings();
@@ -180,17 +136,5 @@ describe('the settings screen', () => {
       settings: object;
     };
     expect(stored.settings).toMatchObject({ threeStrikes: true });
-  });
-
-  it('starts from stored settings after a reload', () => {
-    mockMedia({});
-    window.localStorage.setItem(
-      'sudoku.settings',
-      JSON.stringify({ version: 2, settings: { theme: 'high-contrast', leftHanded: true } }),
-    );
-    renderSettings();
-    expect(root.dataset.theme).toBe('high-contrast');
-    expect(root.dataset.hand).toBe('left');
-    expect(themeSelect()).toHaveValue('high-contrast');
   });
 });

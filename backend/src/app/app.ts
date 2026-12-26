@@ -10,6 +10,8 @@ import { currentAccount } from '../auth/currentAccount';
 import { addGameRoutes } from '../games/gameRoutes/gameRoutes';
 import type { GameStore } from '../games/gameStore/gameStore';
 import type { AccountStore } from '../auth/accountStore/accountStore';
+import { addPreferenceRoutes } from '../preferences/preferenceRoutes/preferenceRoutes';
+import type { PreferenceStore } from '../preferences/preferenceStore/preferenceStore';
 import type { DatabaseStatus } from '../routes/health';
 import type { PuzzleStore } from '../routes/puzzles/puzzles';
 import { fail } from './fail';
@@ -23,6 +25,8 @@ export interface AppDependencies {
   games?: GameStore;
   /** Unlocks of signed-in players, worked out from their saved games. */
   achievements?: AchievementStore;
+  /** Settings of signed-in players. */
+  preferences?: PreferenceStore;
 }
 
 export function createApp({
@@ -31,6 +35,7 @@ export function createApp({
   accounts,
   games,
   achievements,
+  preferences,
 }: AppDependencies) {
   const app = new Hono().basePath('/api');
 
@@ -89,6 +94,7 @@ export function createApp({
   if (accounts) addAuthRoutes(app, accounts);
   if (accounts && games) addGameRoutes(app, accounts, games, achievements);
   if (accounts && games && achievements) addAchievementRoutes(app, accounts, games, achievements);
+  if (accounts && preferences) addPreferenceRoutes(app, accounts, preferences);
 
   return app;
 }

@@ -29,6 +29,8 @@ export function applySettings(
 ): void {
   const theme = resolveTheme(settings.theme, device.dark);
   root.dataset.theme = theme;
+  root.dataset.palette = settings.palette;
+  root.dataset.font = settings.font;
   root.dataset.hand = settings.leftHanded ? 'left' : 'right';
   root.dataset.motion =
     settings.motion === 'system' ? (device.reduceMotion ? 'reduce' : 'full') : settings.motion;

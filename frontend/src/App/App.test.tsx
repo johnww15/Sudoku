@@ -602,11 +602,10 @@ describe('settings screen routes', () => {
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'AMOLED black' })).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
-      target: { value: 'dark' },
-    });
-    expect(screen.getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('button', { name: /^Easy/ })).toBeInTheDocument();
   });

@@ -1,3 +1,5 @@
+import { FONT_IDS, PALETTE_IDS } from './options';
+
 /**
  * The design tokens. Every colour in the app comes from here: `renderThemeCss` turns this object
  * into the stylesheet the app loads, the pre-paint script reads it, and the contrast tests check
@@ -179,7 +181,7 @@ function declarations(theme: ThemeDefinition): string {
  */
 export function renderThemeCss(): string {
   const parts = [
-    '/* Generated from shared/src/theme.ts by `npm run theme:build`. Do not edit by hand. */',
+    '/* Generated from shared/src/theme by `npm run theme:build`. Do not edit by hand. */',
     `:root {\n${declarations(THEMES.light)}\n}`,
     ...THEME_IDS.filter((id) => id !== 'light').map(
       (id) => `:root[data-theme='${id}'] {\n${declarations(THEMES[id])}\n}`,
@@ -200,7 +202,7 @@ export function resolveTheme(setting: ThemeSetting, systemDark: boolean): ThemeI
  */
 export function renderPrePaintScript(storageKey: string = SETTINGS_STORAGE_KEY): string {
   const colors = Object.fromEntries(THEME_IDS.map((id) => [id, THEMES[id].tokens['theme-color']]));
-  return `(function(){try{var t='system';var r=localStorage.getItem(${JSON.stringify(storageKey)});if(r){var d=JSON.parse(r);if(d&&d.settings&&typeof d.settings.theme==='string')t=d.settings.theme;}var c=${JSON.stringify(colors)};if(!c[t])t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var e=document.documentElement;e.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c[t]);}catch(x){}})();`;
+  return `(function(){try{var t='system',p='classic',f='system';var r=localStorage.getItem(${JSON.stringify(storageKey)});if(r){var d=JSON.parse(r);var s=d&&d.settings;if(s){if(typeof s.theme==='string')t=s.theme;if(${JSON.stringify(PALETTE_IDS)}.indexOf(s.palette)>=0)p=s.palette;if(${JSON.stringify(FONT_IDS)}.indexOf(s.font)>=0)f=s.font;}}var c=${JSON.stringify(colors)};if(!c[t])t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var e=document.documentElement;e.setAttribute('data-theme',t);e.setAttribute('data-palette',p);e.setAttribute('data-font',f);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c[t]);}catch(x){}})();`;
 }
 
 /** WCAG relative luminance of a `#rrggbb` colour. */

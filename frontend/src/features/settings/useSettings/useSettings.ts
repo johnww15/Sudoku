@@ -44,13 +44,21 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-function updateSettings(patch: Partial<Settings>) {
-  const next = { ...getSettings(), ...patch };
-  saveSettings(window.localStorage, next);
+function store(next: Settings, updatedAt: number) {
+  saveSettings(window.localStorage, next, updatedAt);
   // Keep the new value even where storage refused it, so it still applies for this session.
   cached = next;
   cachedRaw = readRaw();
   notify();
+}
+
+function updateSettings(patch: Partial<Settings>) {
+  store({ ...getSettings(), ...patch }, Date.now());
+}
+
+/** Takes on settings chosen elsewhere, keeping the time they were chosen. */
+export function adoptSettings(settings: Settings, updatedAt: number) {
+  store(settings, updatedAt);
 }
 
 export function useSettings(): [Settings, (patch: Partial<Settings>) => void] {

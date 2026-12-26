@@ -28,6 +28,8 @@ describe('settings storage', () => {
     const storage = fakeStorage();
     const custom: Settings = {
       theme: 'amoled',
+      palette: 'plum',
+      font: 'atkinson',
       peerHighlight: false,
       conflictHighlight: false,
       digitFirst: true,

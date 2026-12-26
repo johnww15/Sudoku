@@ -1,12 +1,12 @@
-import { renderThemeCss } from '@sudoku/shared';
+import { renderStylesheet } from '@sudoku/shared';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Writes the design tokens in `shared/src/theme.ts` out as the stylesheet the frontend loads. */
+/** Writes the design tokens in `shared/src/theme` out as the stylesheet the frontend loads. */
 const target = fileURLToPath(
   new URL('../../frontend/src/features/theme/tokens/tokens.css', import.meta.url),
 );
 mkdirSync(dirname(target), { recursive: true });
-writeFileSync(target, renderThemeCss());
+writeFileSync(target, renderStylesheet());
 console.log(`Wrote ${target}`);
