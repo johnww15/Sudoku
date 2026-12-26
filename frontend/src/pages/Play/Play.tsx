@@ -7,6 +7,7 @@ import { LEVEL_INFO, parseDifficulty, randomSeed } from '../../features/game/lev
 import { SAVED_GAME_VERSION, useGameStore } from '../../features/persistence/saved/saved';
 import { useSaveGame } from '../../features/persistence/useSaveGame/useSaveGame';
 import { playPath, ROUTES } from '../../constants/routes';
+import { useOnline } from '../../hooks/useOnline/useOnline';
 import type { Difficulty } from '@sudoku/shared';
 import { Completion } from '../Completion/Completion';
 import { PuzzleError } from './PuzzleError/PuzzleError';
@@ -31,6 +32,7 @@ export function Play() {
   const number = positiveInt(params.get('number'));
   const seed = positiveInt(params.get('seed'));
   const loaded = useLoadedPuzzle({ difficulty, number, seed });
+  const online = useOnline();
 
   if (difficulty === null) {
     return <PuzzleError title="Unknown difficulty" />;
@@ -43,7 +45,9 @@ export function Play() {
         message={
           number !== null
             ? `Puzzle ${LEVEL_INFO[difficulty].label} #${number} wasn't found, or the connection dropped.`
-            : 'Check your connection and try again.'
+            : online
+              ? 'Check your connection and try again.'
+              : `You're offline with no saved ${LEVEL_INFO[difficulty].label} puzzles left. Reconnect to get more.`
         }
         onRetry={() => {
           // A second failure needs no handling of its own: the query records it and this same

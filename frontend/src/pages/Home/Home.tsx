@@ -3,7 +3,7 @@ import type { Difficulty } from '@sudoku/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { RECORDS_QUERY_KEY, SAVED_QUERY_KEY } from '../../constants/queryKeys';
+import { POOL_FULL_QUERY_KEY, RECORDS_QUERY_KEY, SAVED_QUERY_KEY } from '../../constants/queryKeys';
 import { playPath, ROUTES } from '../../constants/routes';
 import { useAccount } from '../../features/account/useAccount/useAccount';
 import { useAchievements } from '../../features/achievements/AchievementsContext';
@@ -13,6 +13,7 @@ import { playedPuzzles, useRecordStore } from '../../features/persistence/record
 import { useGameStore } from '../../features/persistence/saved/saved';
 import type { SavedGame } from '../../features/persistence/saved/saved';
 import { InstallHint } from '../../features/pwa/InstallHint/InstallHint';
+import { SyncStatus } from '../../features/sync/SyncStatus/SyncStatus';
 import { reportFailure } from '../../logic/reportFailure/reportFailure';
 import { GoToPuzzle } from './components/GoToPuzzle/GoToPuzzle';
 import { ResumeConflictDialog } from './components/ResumeConflictDialog/ResumeConflictDialog';
@@ -39,6 +40,14 @@ export function Home() {
     gcTime: 0,
   });
   const last = played.data?.at(-1);
+
+  // Set by the background refill, which is the only thing that ever knows.
+  const storageFull = useQuery({
+    queryKey: POOL_FULL_QUERY_KEY,
+    queryFn: () => false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  }).data;
 
   // Starting a game while one is in progress asks first, so a tap never throws progress away.
   const [conflict, setConflict] = useState<{ path: string; saved: SavedGame } | null>(null);
@@ -79,7 +88,10 @@ export function Home() {
           </button>
         )}
         <h1 className={styles.title}>Sudoku</h1>
-        <p className={styles.lead}>Choose a difficulty</p>
+        <p className={styles.lead}>
+          Choose a difficulty
+          <SyncStatus storageFull={storageFull} />
+        </p>
       </header>
 
       {/* One thing is asked at a time. A question or the puzzle picker takes the place of the

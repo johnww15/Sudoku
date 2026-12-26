@@ -39,6 +39,12 @@ export function settled(state: OutboxState, ids: readonly string[], username: st
   return { pending, done };
 }
 
+/** The ids waiting to be sent to this account. Usernames differ only in case for display. */
+export function waitingFor(state: OutboxState, username: string): string[] {
+  const name = username.toLowerCase();
+  return Object.keys(state.pending).filter((id) => state.pending[id]?.toLowerCase() === name);
+}
+
 export function createIndexedDbOutbox(): Outbox {
   // Used as it is where IndexedDB is unavailable.
   let memory = empty();

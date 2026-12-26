@@ -1,6 +1,7 @@
 import { createGame, SAMPLE_PUZZLE } from '@sudoku/shared';
 import type { PuzzleDto } from '@sudoku/shared/responses';
 import { describe, expect, it, vi } from 'vitest';
+import { createMemoryPuzzlePool } from '../../../persistence/pool/pool';
 import { createMemoryRecordStore, newRecord } from '../../../persistence/records/records';
 import type { GameRecord } from '../../../persistence/records/records';
 import { createMemoryGameStore } from '../../../persistence/saved/saved';
@@ -28,8 +29,13 @@ const saved: SavedGame = {
   mistakes: 1,
 };
 
-function dependencies(inProgress: SavedGame | null = null, played: GameRecord[] = []) {
+function dependencies(
+  inProgress: SavedGame | null = null,
+  played: GameRecord[] = [],
+  pooled: PuzzleDto[] = [],
+) {
   return {
+    pool: createMemoryPuzzlePool(pooled),
     gameStore: createMemoryGameStore(inProgress),
     records: createMemoryRecordStore(played),
     fetchNewPuzzle: vi.fn(() => Promise.resolve(dto)),
@@ -75,5 +81,38 @@ describe('startGame', () => {
     expect(deps.fetchNewPuzzle).toHaveBeenCalledWith('easy', ['new']);
     expect(game).toMatchObject({ seed: 7, repeatNotice: true });
     expect(game.puzzle).not.toBe(dto.givens);
+  });
+});
+
+describe('startGame with a puzzle pool', () => {
+  const pooled: PuzzleDto = { ...dto, id: 'pooled', number: 9 };
+  const finished = newRecord(
+    { id: 'pooled', difficulty: 'easy', number: 9, elapsedMs: 1, mistakes: 0, hintsUsed: 0 },
+    'completed',
+  );
+  const offline = () => Promise.reject(new Error('offline'));
+
+  it('takes a new puzzle from the pool without asking the server', async () => {
+    const deps = dependencies(null, [], [pooled]);
+    const { game } = await startGame(request, deps);
+    expect(game).toMatchObject({ id: 'pooled', seed: null });
+    expect(deps.fetchNewPuzzle).not.toHaveBeenCalled();
+    expect(await deps.pool.list('easy')).toEqual([]);
+  });
+
+  it('passes over a pooled puzzle that has been played', async () => {
+    const deps = dependencies(null, [finished], [pooled]);
+    expect((await startGame(request, deps)).game.id).toBe('new');
+  });
+
+  it('repeats a played one in disguise rather than failing offline', async () => {
+    const deps = { ...dependencies(null, [finished], [pooled]), fetchNewPuzzle: offline };
+    const { game } = await startGame(request, deps);
+    expect(game).toMatchObject({ id: 'pooled', seed: 7, repeatNotice: true });
+  });
+
+  it('fails when there is no connection and nothing pooled', async () => {
+    const deps = { ...dependencies(), fetchNewPuzzle: offline };
+    await expect(startGame(request, deps)).rejects.toThrow('offline');
   });
 });

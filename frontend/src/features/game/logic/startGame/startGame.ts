@@ -1,6 +1,7 @@
 import { disguisePuzzle } from '@sudoku/shared';
 import type { Difficulty, GameState } from '@sudoku/shared';
 import type { PuzzleDto } from '@sudoku/shared/responses';
+import type { PuzzlePool } from '../../../persistence/pool/pool';
 import { playedPuzzles } from '../../../persistence/records/records';
 import type { RecordStore } from '../../../persistence/records/records';
 import type { GameStore, SavedGame } from '../../../persistence/saved/saved';
@@ -39,22 +40,46 @@ export interface StartRequest {
 export interface StartDependencies {
   gameStore: GameStore;
   records: RecordStore;
+  pool: PuzzlePool;
   fetchNewPuzzle: (difficulty: Difficulty, exclude: string[]) => Promise<PuzzleDto>;
   fetchPuzzleByNumber: (difficulty: Difficulty, number: number) => Promise<PuzzleDto>;
   randomSeed: () => number;
+}
+
+/** An unplayed puzzle: pooled if there is one, so that starting does not wait for the network. */
+async function newPuzzle(
+  difficulty: Difficulty,
+  played: string[],
+  { pool, fetchNewPuzzle }: StartDependencies,
+): Promise<PuzzleDto> {
+  const pooled = await pool.list(difficulty);
+  let chosen = pooled.find((puzzle) => !played.includes(puzzle.id));
+  if (!chosen) {
+    try {
+      return await fetchNewPuzzle(difficulty, played);
+    } catch (error) {
+      // With no connection, a puzzle already played is better than none.
+      chosen = pooled[0];
+      if (!chosen) throw error;
+    }
+  }
+  await pool.remove([chosen.id]);
+  return chosen;
 }
 
 /**
  * Gets the puzzle to play, in one of three ways:
  *
  * 1. The game in storage, when it is the same puzzle, so a refresh carries on where it left off.
- * 2. A new puzzle for the difficulty, skipping the ones already finished on this device.
+ * 2. A new puzzle for the difficulty, skipping the ones already finished on this device: from the
+ *    pool fetched earlier, or else from the server.
  * 3. A specific puzzle by number, for "go to puzzle" and replays.
  *
  * A puzzle that has been played before is shown through a disguise, so it looks new.
  *
- * This only reads. A different puzzle replaces the game in progress, but abandoning it is left to
- * the caller, once the new one has arrived: a failed request must leave the old game untouched.
+ * The only thing this changes is the pool, which the chosen puzzle leaves. A different puzzle
+ * replaces the game in progress, but abandoning it is left to the caller, once the new one has
+ * arrived: a failed request must leave the old game untouched.
  */
 export async function startGame(
   { difficulty, number, seed }: StartRequest,
@@ -85,9 +110,10 @@ export async function startGame(
   const played = playedPuzzles(await deps.records.list());
   const dto =
     number === null
-      ? await deps.fetchNewPuzzle(
+      ? await newPuzzle(
           difficulty,
           played.filter((entry) => entry.difficulty === difficulty).map((entry) => entry.id),
+          deps,
         )
       : await deps.fetchPuzzleByNumber(difficulty, number);
 

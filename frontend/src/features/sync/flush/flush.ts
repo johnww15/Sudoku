@@ -1,6 +1,7 @@
 import type { SaveGamesResponse } from '@sudoku/shared/responses';
 import { BATCH_SIZE } from '../../../api/games';
 import type { GameRecord, RecordStore } from '../../persistence/records/records';
+import { waitingFor } from '../outbox/outbox';
 import type { Outbox } from '../outbox/outbox';
 
 export interface FlushDependencies {
@@ -17,9 +18,7 @@ export async function flushOutbox(
   username: string,
   { records, outbox, send }: FlushDependencies,
 ): Promise<SaveGamesResponse> {
-  const name = username.toLowerCase();
-  const { pending } = await outbox.read();
-  const waiting = Object.keys(pending).filter((id) => pending[id]?.toLowerCase() === name);
+  const waiting = waitingFor(await outbox.read(), username);
   const stored = new Map((await records.list()).map((record) => [record.id, record]));
   const games = waiting.flatMap((id) => stored.get(id) ?? []);
   const gone = waiting.filter((id) => !stored.has(id));
