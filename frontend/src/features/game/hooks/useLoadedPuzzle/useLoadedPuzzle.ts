@@ -6,6 +6,7 @@ import { fetchNewPuzzle, fetchPuzzleByNumber } from '../../../../api/api';
 import { reportFailure } from '../../../../logic/reportFailure/reportFailure';
 import { useAchievements } from '../../../achievements/AchievementsContext';
 import { abandonSavedGame } from '../../logic/abandonGame/abandonGame';
+import { usePuzzlePool } from '../../../persistence/pool/pool';
 import { useRecordStore } from '../../../persistence/records/records';
 import { useGameStore } from '../../../persistence/saved/saved';
 import { randomSeed } from '../../levels';
@@ -29,6 +30,7 @@ export function useLoadedPuzzle({ difficulty, number, seed }: PuzzleRequest) {
   const location = useLocation();
   const gameStore = useGameStore();
   const records = useRecordStore();
+  const pool = usePuzzlePool();
   const achievements = useAchievements();
 
   const query = useQuery({
@@ -43,7 +45,7 @@ export function useLoadedPuzzle({ difficulty, number, seed }: PuzzleRequest) {
     queryFn: () =>
       startGame(
         { difficulty: difficulty as Difficulty, number, seed },
-        { gameStore, records, fetchNewPuzzle, fetchPuzzleByNumber, randomSeed },
+        { gameStore, records, pool, fetchNewPuzzle, fetchPuzzleByNumber, randomSeed },
       ),
   });
 

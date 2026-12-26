@@ -58,6 +58,20 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
+              // Where the browser has Background Sync, a game that could not be sent is sent when
+              // the connection returns, even with the app closed. The app's own queue sends it
+              // too; the server takes each game once.
+              urlPattern: /\/api\/games(\/import)?$/,
+              method: 'POST',
+              handler: 'NetworkOnly',
+              options: {
+                backgroundSync: {
+                  name: 'unsent-games',
+                  options: { maxRetentionTime: 7 * 24 * 60 },
+                },
+              },
+            },
+            {
               // The only API response that is cached: public puzzle data, network first so it is
               // always fresh when online. Nothing else under /api is ever stored.
               urlPattern: ({ url, request }) =>

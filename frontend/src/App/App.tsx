@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ROUTES } from '../constants/routes';
@@ -10,6 +10,7 @@ import { Home } from '../pages/Home/Home';
 import { Play } from '../pages/Play/Play';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { Stats } from '../pages/Stats/Stats';
+import { PoolRefill } from '../features/game/PoolRefill/PoolRefill';
 import { InstallProvider } from '../features/pwa/InstallProvider/InstallProvider';
 import { UpdateNotice } from '../features/pwa/PwaPrompts/PwaPrompts';
 import { AchievementSync } from '../features/sync/AchievementSync/AchievementSync';
@@ -36,7 +37,18 @@ export function AppRoutes({ children }: { children?: ReactNode }) {
   );
 }
 
-const queryClient = new QueryClient();
+// React Query takes it that the page opened online. Told otherwise, it notices the connection
+// arriving and asks again for what failed, such as who is signed in.
+onlineManager.setOnline(navigator.onLine);
+
+// The app works with no connection, so nothing is put on hold for one: a request that needs the
+// network fails and is asked again when it returns.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { networkMode: 'always', refetchOnReconnect: true },
+    mutations: { networkMode: 'always' },
+  },
+});
 
 export function App() {
   useApplySettings();
@@ -48,6 +60,7 @@ export function App() {
             <AppRoutes>
               <AchievementSync />
               <PreferencesSync />
+              <PoolRefill />
             </AppRoutes>
           </SyncProvider>
           <UpdateNotice />
