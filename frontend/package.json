@@ -11,6 +11,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^6.0.0",
+    "@fontsource/inter": "^6.0.0",
+    "@fontsource/lora": "^6.0.0",
+    "@fontsource/nunito": "^6.0.0",
+    "@fontsource/opendyslexic": "^6.0.0",
     "@sudoku/shared": "*",
     "@tanstack/react-query": "^5.108.4",
     "idb-keyval": "^6.3.0",

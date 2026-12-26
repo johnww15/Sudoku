@@ -19,6 +19,10 @@ export * from './gameplay/rules/rules';
 export * from './gameplay/session/session';
 export * from './progress/stats/stats';
 export * from './theme/theme';
+export * from './theme/options';
+export * from './theme/palettes';
+export * from './theme/fonts';
+export * from './theme/stylesheet';
 
 export const APP_NAME = 'Sudoku';
 

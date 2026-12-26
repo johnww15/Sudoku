@@ -1,4 +1,4 @@
-import { renderThemeCss } from '@sudoku/shared';
+import { renderStylesheet } from '@sudoku/shared';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +19,7 @@ describe('design tokens', () => {
     const tokensCss = readFileSync(join(__dirname, 'tokens.css'), 'utf-8');
     // Git on Windows may check the file out with CRLF line ends; the content is what matters.
     const withoutCarriageReturns = tokensCss.split(String.fromCharCode(13)).join('');
-    expect(withoutCarriageReturns).toBe(renderThemeCss());
+    expect(withoutCarriageReturns).toBe(renderStylesheet());
   });
 });
 

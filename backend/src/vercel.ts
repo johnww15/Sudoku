@@ -5,6 +5,7 @@ import { createAchievementStore } from './achievements/achievementStore/achievem
 import { createGameStore } from './games/gameStore/gameStore';
 import { createAccountStore } from './auth/accountStore/accountStore';
 import { getDatabase, getDatabasePool } from './db/db';
+import { createPreferenceStore } from './preferences/preferenceStore/preferenceStore';
 import { checkDatabase } from './routes/health';
 import { createPuzzleStore } from './routes/puzzles/puzzles';
 
@@ -25,6 +26,7 @@ const app = createApp({
   accounts: createAccountStore(database),
   games: createGameStore(database),
   achievements: createAchievementStore(database),
+  preferences: createPreferenceStore(database),
 });
 
 export const GET = handle(app);

@@ -1,3 +1,4 @@
+@import './features/theme/fonts.css';
 @import './features/theme/tokens/tokens.css';
 
 *,
@@ -15,7 +16,9 @@ body {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-family);
+  /* Every digit the same width, so the grid and the timer never shift between fonts. */
+  font-variant-numeric: tabular-nums lining-nums;
   touch-action: manipulation;
   overscroll-behavior: none;
 }

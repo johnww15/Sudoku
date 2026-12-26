@@ -122,3 +122,15 @@ export const statsResponseSchema = z.object({
 });
 
 export type StatsResponse = z.infer<typeof statsResponseSchema>;
+
+/** `GET` and `PUT /api/preferences`: what the account holds, or null when it holds nothing. */
+export const preferencesResponseSchema = z.object({
+  preferences: z.nullable(
+    z.object({
+      settings: z.record(z.string(), z.union([z.boolean(), z.string()])),
+      updatedAt: z.int(),
+    }),
+  ),
+});
+
+export type PreferencesResponse = z.infer<typeof preferencesResponseSchema>;

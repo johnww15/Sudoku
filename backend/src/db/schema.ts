@@ -2,6 +2,7 @@ import {
   char,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   smallint,
@@ -134,3 +135,12 @@ export const userAchievements = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.code] })],
 );
+
+/** A signed-in player's settings, as their device last chose them. */
+export const userPreferences = pgTable('user_preferences', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  settings: jsonb('settings').$type<Record<string, boolean | string>>().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+});

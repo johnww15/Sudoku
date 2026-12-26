@@ -1,5 +1,5 @@
-import { isThemeSetting, SETTINGS_STORAGE_KEY } from '@sudoku/shared';
-import type { ThemeSetting } from '@sudoku/shared';
+import { isFontId, isPaletteId, isThemeSetting, SETTINGS_STORAGE_KEY } from '@sudoku/shared';
+import type { FontId, PaletteId, ThemeSetting } from '@sudoku/shared';
 
 export type BoardScale = 'compact' | 'standard';
 export type DigitScale = 'small' | 'standard' | 'large';
@@ -21,6 +21,8 @@ export const DIGIT_SCALE_FACTOR: Record<DigitScale, number> = {
 export interface Settings {
   // Appearance
   theme: ThemeSetting;
+  palette: PaletteId;
+  font: FontId;
   // Gameplay
   peerHighlight: boolean;
   conflictHighlight: boolean;
@@ -40,6 +42,8 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
+  palette: 'classic',
+  font: 'system',
   peerHighlight: true,
   conflictHighlight: true,
   digitFirst: false,
@@ -75,38 +79,63 @@ function readChoice<T extends string>(
   return allowed.find((choice) => choice === value) ?? (DEFAULT_SETTINGS[key] as T);
 }
 
-export function loadSettings(storage: Pick<Storage, 'getItem'>): Settings {
+/** Settings from anywhere outside this code: whatever is missing or unknown takes its default. */
+export function parseSettings(value: unknown): Settings {
+  if (typeof value !== 'object' || value === null) return DEFAULT_SETTINGS;
+  const saved = value as Record<string, unknown>;
+  return {
+    theme: isThemeSetting(saved.theme) ? saved.theme : DEFAULT_SETTINGS.theme,
+    palette: isPaletteId(saved.palette) ? saved.palette : DEFAULT_SETTINGS.palette,
+    font: isFontId(saved.font) ? saved.font : DEFAULT_SETTINGS.font,
+    peerHighlight: readBoolean(saved, 'peerHighlight'),
+    conflictHighlight: readBoolean(saved, 'conflictHighlight'),
+    digitFirst: readBoolean(saved, 'digitFirst'),
+    clearPeerNotes: readBoolean(saved, 'clearPeerNotes'),
+    threeStrikes: readBoolean(saved, 'threeStrikes'),
+    haptics: readBoolean(saved, 'haptics'),
+    boardScale: readChoice(saved, 'boardScale', BOARD_SCALES),
+    digitScale: readChoice(saved, 'digitScale', DIGIT_SCALES),
+    leftHanded: readBoolean(saved, 'leftHanded'),
+    motion: readChoice(saved, 'motion', MOTION_SETTINGS),
+  };
+}
+
+interface Envelope {
+  version?: unknown;
+  settings?: unknown;
+  updatedAt?: unknown;
+}
+
+function readEnvelope(storage: Pick<Storage, 'getItem'>): Envelope | null {
   try {
-    const raw = storage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const data: unknown = JSON.parse(raw);
-    if (typeof data !== 'object' || data === null) return DEFAULT_SETTINGS;
-    const { version, settings } = data as { version?: unknown; settings?: unknown };
-    if (!READABLE_VERSIONS.includes(version) || typeof settings !== 'object' || settings === null) {
-      return DEFAULT_SETTINGS;
-    }
-    const saved = settings as Record<string, unknown>;
-    return {
-      theme: isThemeSetting(saved.theme) ? saved.theme : DEFAULT_SETTINGS.theme,
-      peerHighlight: readBoolean(saved, 'peerHighlight'),
-      conflictHighlight: readBoolean(saved, 'conflictHighlight'),
-      digitFirst: readBoolean(saved, 'digitFirst'),
-      clearPeerNotes: readBoolean(saved, 'clearPeerNotes'),
-      threeStrikes: readBoolean(saved, 'threeStrikes'),
-      haptics: readBoolean(saved, 'haptics'),
-      boardScale: readChoice(saved, 'boardScale', BOARD_SCALES),
-      digitScale: readChoice(saved, 'digitScale', DIGIT_SCALES),
-      leftHanded: readBoolean(saved, 'leftHanded'),
-      motion: readChoice(saved, 'motion', MOTION_SETTINGS),
-    };
+    const data: unknown = JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY) ?? 'null');
+    if (typeof data !== 'object' || data === null) return null;
+    return READABLE_VERSIONS.includes((data as Envelope).version) ? data : null;
   } catch {
-    return DEFAULT_SETTINGS;
+    return null;
   }
 }
 
-export function saveSettings(storage: Pick<Storage, 'setItem'>, settings: Settings): void {
+export function loadSettings(storage: Pick<Storage, 'getItem'>): Settings {
+  return parseSettings(readEnvelope(storage)?.settings);
+}
+
+/** When the player last changed a setting, or 0 when they never have. Newest wins between devices. */
+export function loadUpdatedAt(storage: Pick<Storage, 'getItem'>): number {
+  const at = readEnvelope(storage)?.updatedAt;
+  return typeof at === 'number' && at > 0 ? at : 0;
+}
+
+export function saveSettings(
+  storage: Pick<Storage, 'setItem'>,
+  settings: Settings,
+  updatedAt = 0,
+): void {
   try {
-    storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: SETTINGS_VERSION, settings }));
+    storage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ version: SETTINGS_VERSION, settings, updatedAt }),
+    );
   } catch {
     // Storage can be unavailable (private mode, quota); settings then last for the session only.
   }

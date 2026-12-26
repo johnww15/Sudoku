@@ -1,6 +1,11 @@
 import type { Difficulty } from '../../../engine/human-solver';
 import { THEME_IDS } from '../../../theme/theme';
-import type { AchievementDefinition, AchievementEventType, AchievementMetrics } from '../types';
+import type {
+  AchievementDefinition,
+  AchievementEventType,
+  AchievementMetrics,
+  AchievementReward,
+} from '../types';
 
 const COMPLETED: readonly AchievementEventType[] = ['game_completed'];
 
@@ -31,6 +36,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     name: 'Getting the hang of it',
     description: 'Solve 10 puzzles.',
     group: 'progress',
+    reward: { kind: 'palette', id: 'rose' },
     current: (m) => m.wins,
     target: 10,
     on: COMPLETED,
@@ -184,6 +190,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     name: 'A full week',
     description: 'Play on 7 days in a row.',
     group: 'streaks',
+    reward: { kind: 'palette', id: 'gold' },
     current: (m) => m.longestStreak,
     target: 7,
     on: ['game_completed', 'game_abandoned', 'day_rolled_over'],
@@ -237,3 +244,11 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     on: COMPLETED,
   },
 ];
+
+/** The achievement that unlocks a choice, or undefined when anyone may make it. */
+export function rewardFor(
+  kind: AchievementReward['kind'],
+  id: string,
+): AchievementDefinition | undefined {
+  return ACHIEVEMENTS.find((entry) => entry.reward?.kind === kind && entry.reward.id === id);
+}
