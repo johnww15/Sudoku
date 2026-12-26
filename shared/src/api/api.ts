@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DIFFICULTY_ORDER } from '../engine/grader/grader';
 
 import {
+  ACHIEVEMENTS_MAX_SENT,
   GAMES_MAX_BATCH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -85,5 +86,22 @@ export type FinishedGame = z.infer<typeof finishedGameSchema>;
  */
 export const saveGamesBodySchema = z.object({
   username: z.string(),
+  /** The player's calendar, for streak achievements. */
+  timeZone: z.string().max(100).optional(),
   games: z.array(z.unknown()).min(1).max(GAMES_MAX_BATCH),
 });
+
+/**
+ * Body of `POST /api/achievements`. It carries no claim to an achievement: the server awards only
+ * what the account's games and themes earn. The device's unlock times can only move one earlier.
+ */
+export const syncAchievementsBodySchema = z.object({
+  username: z.string(),
+  timeZone: z.string().max(100),
+  themesTried: z.array(z.string().max(40)).max(ACHIEVEMENTS_MAX_SENT),
+  unlocks: z
+    .array(z.object({ code: z.string().max(60), unlockedAt: z.int().min(0) }))
+    .max(ACHIEVEMENTS_MAX_SENT),
+});
+
+export type SyncAchievementsBody = z.infer<typeof syncAchievementsBodySchema>;

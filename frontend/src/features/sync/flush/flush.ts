@@ -25,12 +25,16 @@ export async function flushOutbox(
   const gone = waiting.filter((id) => !stored.has(id));
   if (gone.length > 0) await outbox.settle(gone, username);
 
-  const result: SaveGamesResponse = { accepted: [], rejected: [] };
+  const result: SaveGamesResponse = { accepted: [], rejected: [], unlocked: [] };
   for (let start = 0; start < games.length; start += BATCH_SIZE) {
-    const { accepted, rejected } = await send(username, games.slice(start, start + BATCH_SIZE));
+    const { accepted, rejected, unlocked } = await send(
+      username,
+      games.slice(start, start + BATCH_SIZE),
+    );
     await outbox.settle([...accepted, ...rejected.map((entry) => entry.id)], username);
     result.accepted.push(...accepted);
     result.rejected.push(...rejected);
+    result.unlocked.push(...unlocked);
   }
   return result;
 }

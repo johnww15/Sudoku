@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ROUTES } from '../constants/routes';
 import { AchievementsPage } from '../features/achievements/AchievementsPage/AchievementsPage';
@@ -10,12 +11,15 @@ import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { Stats } from '../pages/Stats/Stats';
 import { InstallProvider } from '../features/pwa/InstallProvider/InstallProvider';
 import { UpdateNotice } from '../features/pwa/PwaPrompts/PwaPrompts';
+import { AchievementSync } from '../features/sync/AchievementSync/AchievementSync';
 import { SyncProvider } from '../features/sync/SyncProvider/SyncProvider';
 import { useApplySettings } from '../features/theme/useApplySettings/useApplySettings';
 
-export function AppRoutes() {
+/** `children` sit inside the achievements provider, for what only the running app needs. */
+export function AppRoutes({ children }: { children?: ReactNode }) {
   return (
     <AchievementsProvider>
+      {children}
       <Routes>
         <Route path={ROUTES.home} element={<Home />} />
         <Route path={ROUTES.play} element={<Play />} />
@@ -38,7 +42,9 @@ export function App() {
       <BrowserRouter>
         <InstallProvider>
           <SyncProvider>
-            <AppRoutes />
+            <AppRoutes>
+              <AchievementSync />
+            </AppRoutes>
           </SyncProvider>
           <UpdateNotice />
         </InstallProvider>

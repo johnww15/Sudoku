@@ -3,6 +3,8 @@ import { puzzleQuerySchema } from '@sudoku/shared/api';
 import type { HealthResponse, PuzzlesResponse } from '@sudoku/shared/api';
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
+import { addAchievementRoutes } from '../achievements/achievementRoutes/achievementRoutes';
+import type { AchievementStore } from '../achievements/achievementStore/achievementStore';
 import { addAuthRoutes } from '../auth/authRoutes/authRoutes';
 import { currentAccount } from '../auth/currentAccount';
 import { addGameRoutes } from '../games/gameRoutes/gameRoutes';
@@ -19,9 +21,17 @@ export interface AppDependencies {
   accounts?: AccountStore;
   /** Saved games, which need accounts. */
   games?: GameStore;
+  /** Unlocks of signed-in players, worked out from their saved games. */
+  achievements?: AchievementStore;
 }
 
-export function createApp({ checkDatabase, puzzles, accounts, games }: AppDependencies) {
+export function createApp({
+  checkDatabase,
+  puzzles,
+  accounts,
+  games,
+  achievements,
+}: AppDependencies) {
   const app = new Hono().basePath('/api');
 
   app.notFound((c) => fail(c, 404, 'not_found', 'No such endpoint.'));
@@ -77,7 +87,8 @@ export function createApp({ checkDatabase, puzzles, accounts, games }: AppDepend
   });
 
   if (accounts) addAuthRoutes(app, accounts);
-  if (accounts && games) addGameRoutes(app, accounts, games);
+  if (accounts && games) addGameRoutes(app, accounts, games, achievements);
+  if (accounts && games && achievements) addAchievementRoutes(app, accounts, games, achievements);
 
   return app;
 }

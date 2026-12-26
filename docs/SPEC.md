@@ -265,7 +265,7 @@ The same rules apply in `frontend/src`, `shared/src` and `backend/src`, so a dev
 9. **Imports go one way.** `npm run lint` enforces this (`lint/boundaries.mjs`).
    - Packages: `shared` imports no app package and no React. `frontend` and `backend` import `shared` only. `scripts` may also import `backend`, for the database.
    - Frontend folders, from the top: `App` and `main.tsx`, then `pages/`, then `features/`, then the shared folders (`api/`, `components/`, `constants/`, `hooks/`, `logic/`, `types/`). A folder never imports one above it.
-   - Between features: `game` may use `achievements`, `persistence` and `settings`; `achievements` may use `persistence` and `theme`; `theme` may use `settings`; `sync` may use `account` and `persistence`. `persistence`, `settings`, `pwa` and `account` use no other feature. A new dependency is added to this list and to the rule together, and must not make a cycle.
+   - Between features: `game` may use `achievements`, `persistence` and `settings`; `achievements` may use `persistence` and `theme`; `theme` may use `settings`; `sync` may use `account`, `achievements` and `persistence`. `persistence`, `settings`, `pwa` and `account` use no other feature. A new dependency is added to this list and to the rule together, and must not make a cycle.
    - Test files follow the package rules but not the folder rules, because a test may render a whole screen (rule 2).
 
 ## 10. Data Model (PostgreSQL)
@@ -316,7 +316,8 @@ In-progress game state (board, notes, undo stack) stays on-device by default; op
 | POST    | `/games`                      | Submit a completed/abandoned game (idempotent on `client_game_id`)  |
 | POST    | `/games/import`               | Bulk-import guest history on registration                           |
 | GET     | `/stats`                      | Aggregated stats                                                    |
-| GET     | `/achievements`               | Definitions + unlock state and progress                             |
+| GET     | `/achievements`               | Unlock state and progress (the app holds the definitions)           |
+| POST    | `/achievements`               | Merge a device's themes and unlock dates, then return the same      |
 | GET/PUT | `/preferences`                | Theme, palette, font, settings                                      |
 
 Conventions: Zod-validated bodies, consistent error shape `{ error: { code, message } }`, `Cache-Control` on puzzle reads off, idempotent writes. `GET /health` is a status report: it answers 503 with its usual body when the database is down.

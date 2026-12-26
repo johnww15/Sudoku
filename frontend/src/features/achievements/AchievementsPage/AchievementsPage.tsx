@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, computeMetrics, isEarned } from '@sudoku/shared';
+import { ACHIEVEMENTS, computeMetrics } from '@sudoku/shared';
 import type { AchievementDefinition, AchievementGroup } from '@sudoku/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -44,14 +44,22 @@ export function AchievementsPage() {
     () => computeMetrics({ games: games.data ?? [], themesTried: data.data?.themesTried ?? [] }),
     [games.data, data.data],
   );
-  const unlockedAt = useMemo(
-    () => new Map((data.data?.unlocks ?? []).map((entry) => [entry.code, entry.unlockedAt])),
-    [data.data],
-  );
+  // This device's unlocks and the account's together, each dated by whichever came first.
+  const unlockedAt = useMemo(() => {
+    const dates = new Map<string, number>();
+    const all = [...(data.data?.unlocks ?? []), ...(data.data?.account?.unlocks ?? [])];
+    for (const { code, unlockedAt: at } of all) {
+      dates.set(code, Math.min(at, dates.get(code) ?? at));
+    }
+    return dates;
+  }, [data.data]);
+  // The account may have seen more games than this device has.
+  const current = (entry: AchievementDefinition) =>
+    Math.max(entry.current(metrics), data.data?.account?.progress[entry.code] ?? 0);
   const ready = games.isSuccess && data.isSuccess;
   const total = ACHIEVEMENTS.length;
   const done = ACHIEVEMENTS.filter(
-    (entry) => unlockedAt.has(entry.code) || isEarned(entry, metrics),
+    (entry) => unlockedAt.has(entry.code) || current(entry) >= entry.target,
   ).length;
 
   return (
@@ -81,7 +89,7 @@ export function AchievementsPage() {
                     key={entry.code}
                     definition={entry}
                     unlockedAt={unlockedAt.get(entry.code)}
-                    current={entry.current(metrics)}
+                    current={current(entry)}
                   />
                 ))}
               </ul>

@@ -6,7 +6,7 @@ import type { GameStore, SavedGame } from '../../../persistence/saved/saved';
 export interface AbandonStores {
   records: RecordStore;
   gameStore: GameStore;
-  achievements: AchievementsApi;
+  achievements: Pick<AchievementsApi, 'report'>;
 }
 
 /**

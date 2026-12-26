@@ -6,6 +6,7 @@ import {
   pgTable,
   smallint,
   text,
+  primaryKey,
   timestamp,
   unique,
   uniqueIndex,
@@ -54,6 +55,13 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    /** For the collection achievements. */
+    themesTried: text('themes_tried')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** The calendar the player last used, so a backfill counts streaks as the app does. */
+    timeZone: text('time_zone'),
   },
   (table) => [uniqueIndex('users_username_lower_unique').on(sql`lower(${table.username})`)],
 );
@@ -110,4 +118,19 @@ export const games = pgTable(
     unique('games_user_client_unique').on(table.userId, table.clientGameId),
     index('games_user_ended_idx').on(table.userId, table.endedAt),
   ],
+);
+
+/** Unlocked achievements of signed-in players. Only the server's own evaluation adds rows. */
+export const userAchievements = pgTable(
+  'user_achievements',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    code: text('achievement_code').notNull(),
+    unlockedAt: timestamp('unlocked_at', { withTimezone: true }).notNull(),
+    /** The device's id of the game that earned it, when one game did. */
+    gameId: text('game_id'),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.code] })],
 );

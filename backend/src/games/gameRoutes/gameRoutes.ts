@@ -3,6 +3,9 @@ import { saveGamesBodySchema } from '@sudoku/shared/api';
 import type { FinishedGame, SaveGamesResponse, StatsResponse } from '@sudoku/shared/api';
 import type { Context, Hono } from 'hono';
 import type { BlankEnv, BlankSchema } from 'hono/types';
+import { awardAchievements } from '../../achievements/award/award';
+import type { AchievementStore } from '../../achievements/achievementStore/achievementStore';
+import { calendar } from '../../achievements/calendar';
 import { fail } from '../../app/fail';
 import { batchBody, sameOriginJson } from '../../app/guards';
 import type { AccountStore } from '../../auth/accountStore/accountStore';
@@ -13,28 +16,26 @@ import { validateGame } from '../validateGame/validateGame';
 /** Far more than anyone plays, and a stop on one account filling the database. */
 export const MAX_GAMES_PER_ACCOUNT = 10_000;
 
-/** Turns a time into a day number on the calendar of `timeZone`, as the app does on the device. */
-function calendar(timeZone: string): ((ms: number) => number) | null {
-  try {
-    const format = new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-    return (ms) => Date.parse(format.format(ms)) / 86_400_000;
-  } catch {
-    return null;
-  }
-}
-
 export function addGameRoutes(
   app: Hono<BlankEnv, BlankSchema, '/api'>,
   accounts: AccountStore,
   store: GameStore,
+  achievements?: AchievementStore,
 ) {
   const signedOut = (c: Context) =>
     fail(c, 401, 'invalid_credentials', 'Log in to save games to your account.');
+
+  /** A failure here must not fail the save: the next one awards whatever was missed. */
+  async function award(userId: string, timeZone: string | undefined, gameId?: string) {
+    if (!achievements) return [];
+    try {
+      if (timeZone && calendar(timeZone)) await achievements.remember(userId, { timeZone });
+      return await awardAchievements(userId, { games: store, achievements }, { gameId });
+    } catch (error) {
+      console.error('Awarding achievements failed:', error instanceof Error ? error.name : error);
+      return [];
+    }
+  }
 
   async function save(c: Context, single: boolean) {
     c.header('Cache-Control', 'no-store');
@@ -67,9 +68,14 @@ export function addGameRoutes(
       return fail(c, 409, 'invalid_input', 'This account cannot hold any more games.');
     }
     await store.save(account.id, valid);
+    const unlocked =
+      valid.length === 0
+        ? []
+        : await award(account.id, body.data.timeZone, single ? valid[0]?.id : undefined);
     return c.json({
       accepted: valid.map((game) => game.id),
       rejected,
+      unlocked,
     } satisfies SaveGamesResponse);
   }
 

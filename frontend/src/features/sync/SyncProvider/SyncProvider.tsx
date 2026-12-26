@@ -1,3 +1,4 @@
+import type { SaveGamesResponse } from '@sudoku/shared/responses';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { sendGames } from '../../../api/games';
@@ -20,8 +21,14 @@ export function SyncProvider({ children, outbox }: { children: ReactNode; outbox
   const [queue] = useState(() => outbox ?? createIndexedDbOutbox());
   const username = useAccount().user?.username;
 
+  const [sent, setSent] = useState<SaveGamesResponse | null>(null);
+
   const flush = useCallback(
-    (name: string) => flushOutbox(name, { records: base, outbox: queue, send: sendGames }),
+    async (name: string) => {
+      const result = await flushOutbox(name, { records: base, outbox: queue, send: sendGames });
+      if (result.accepted.length > 0) setSent(result);
+      return result;
+    },
     [base, queue],
   );
   // A failure leaves the games queued, to go with the next one or when the connection returns.
@@ -60,7 +67,7 @@ export function SyncProvider({ children, outbox }: { children: ReactNode; outbox
     };
   }, [username, flushQuietly]);
 
-  const api = useMemo(() => ({ outbox: queue, flush }), [queue, flush]);
+  const api = useMemo(() => ({ outbox: queue, flush, sent }), [queue, flush, sent]);
   return (
     <SyncContext.Provider value={api}>
       <RecordStoreContext.Provider value={records}>{children}</RecordStoreContext.Provider>

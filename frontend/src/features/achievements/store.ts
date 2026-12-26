@@ -13,6 +13,19 @@ export interface AchievementData {
   unlocks: UnlockRecord[];
   /** Themes the player has used. */
   themesTried: string[];
+  /** What the signed-in account holds, kept so it shows offline and is not announced again. */
+  account?: AccountAchievements;
+}
+
+export interface AccountAchievements {
+  username: string;
+  unlocks: { code: string; unlockedAt: number }[];
+  progress: Record<string, number>;
+}
+
+/** Every achievement already unlocked, on this device or on the account. */
+export function unlockedCodes({ unlocks, account }: AchievementData): Set<string> {
+  return new Set([...unlocks, ...(account?.unlocks ?? [])].map((entry) => entry.code));
 }
 
 export interface AchievementStore {
@@ -43,7 +56,18 @@ export function parseAchievementData(value: unknown): AchievementData {
   const themesTried = Array.isArray(data.themesTried)
     ? data.themesTried.filter((id): id is string => typeof id === 'string')
     : [];
-  return { unlocks, themesTried };
+  const account = parseAccount(data.account);
+  return { unlocks, themesTried, ...(account ? { account } : {}) };
+}
+
+function parseAccount(value: unknown): AccountAchievements | undefined {
+  const account = value as Partial<AccountAchievements> | null | undefined;
+  if (typeof account?.username !== 'string' || !Array.isArray(account.unlocks)) return undefined;
+  return {
+    username: account.username,
+    unlocks: account.unlocks,
+    progress: { ...account.progress },
+  };
 }
 
 /** Keeps unlocks in IndexedDB, falling back to memory where it is unavailable (private windows). */

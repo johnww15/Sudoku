@@ -1,6 +1,7 @@
 import { attachDatabasePool } from '@vercel/functions';
 import { handle } from 'hono/vercel';
 import { createApp } from './app/app';
+import { createAchievementStore } from './achievements/achievementStore/achievementStore';
 import { createGameStore } from './games/gameStore/gameStore';
 import { createAccountStore } from './auth/accountStore/accountStore';
 import { getDatabase, getDatabasePool } from './db/db';
@@ -23,6 +24,7 @@ const app = createApp({
   puzzles: createPuzzleStore(database),
   accounts: createAccountStore(database),
   games: createGameStore(database),
+  achievements: createAchievementStore(database),
 });
 
 export const GET = handle(app);
