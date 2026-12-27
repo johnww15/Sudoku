@@ -18,7 +18,7 @@ import { fail } from './fail';
 import { logError } from './log';
 import { address, allowed, tooMany } from './rateLimit';
 
-export interface AppDependencies {
+interface AppDependencies {
   checkDatabase: () => Promise<DatabaseStatus>;
   puzzles: PuzzleStore;
   /** Without it the account endpoints do not exist. */

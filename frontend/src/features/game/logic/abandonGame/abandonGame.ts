@@ -3,7 +3,7 @@ import { abandonedRecord } from '../../../persistence/records/records';
 import type { RecordStore } from '../../../persistence/records/records';
 import type { GameStore, SavedGame } from '../../../persistence/saved/saved';
 
-export interface AbandonStores {
+interface AbandonStores {
   records: RecordStore;
   gameStore: GameStore;
   achievements: Pick<AchievementsApi, 'report'>;

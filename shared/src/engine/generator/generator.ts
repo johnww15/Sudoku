@@ -4,7 +4,7 @@ import { checkPuzzle } from '../solver/solver';
 /** Bump when generation or grading changes in a way that should trigger re-grading stored puzzles. */
 export const GENERATOR_VERSION = 1;
 
-export type RandomSource = () => number;
+type RandomSource = () => number;
 
 /** A small repeatable random source (mulberry32). The same seed always gives the same sequence. */
 export function createRandom(seed: number): RandomSource {
@@ -80,7 +80,7 @@ export function carvePuzzle(
   return puzzle;
 }
 
-export interface GeneratedPuzzle {
+interface GeneratedPuzzle {
   puzzle: number[];
   solution: number[];
 }

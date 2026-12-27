@@ -1,7 +1,7 @@
 import { FONT_IDS } from './options';
 import type { FontId } from './options';
 
-export interface FontDefinition {
+interface FontDefinition {
   label: string;
   /** The CSS `font-family`. Every face but the system's is bundled with the app. */
   family: string;

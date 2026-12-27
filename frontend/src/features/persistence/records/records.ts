@@ -23,7 +23,7 @@ export interface GameRecord {
 }
 
 /** A puzzle the player has completed, as used to avoid serving it again. */
-export interface PlayedPuzzle {
+interface PlayedPuzzle {
   id: string;
   difficulty: Difficulty;
   number: number;
@@ -75,7 +75,7 @@ function isRecord(value: unknown): value is GameRecord {
   );
 }
 
-export interface RecordInput {
+interface RecordInput {
   id: string;
   difficulty: Difficulty;
   number: number;

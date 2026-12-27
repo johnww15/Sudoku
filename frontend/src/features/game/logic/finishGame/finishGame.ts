@@ -19,7 +19,7 @@ export interface FinishedPuzzle {
   number: number;
 }
 
-export interface FinishStores {
+interface FinishStores {
   records: RecordStore;
   gameStore: GameStore;
   achievements: Pick<AchievementsApi, 'report'>;

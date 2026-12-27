@@ -1,5 +1,5 @@
 export const BOARD_SIZE = 9;
-export const BOX_SIZE = 3;
+const BOX_SIZE = 3;
 export const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
 
 export const rowOf = (index: number): number => Math.floor(index / BOARD_SIZE);

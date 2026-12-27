@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import { createMemoryOutbox } from './outbox/outbox';
 import type { Outbox } from './outbox/outbox';
 
-export interface SyncApi {
+interface SyncApi {
   outbox: Outbox;
   /** Sends whatever is waiting for this account. */
   flush: (username: string) => Promise<SaveGamesResponse>;

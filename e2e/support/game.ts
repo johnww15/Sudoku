@@ -52,7 +52,7 @@ export async function solveBoard(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
 }
 
-export const PASSWORD = 'a long unusual phrase';
+const PASSWORD = 'a long unusual phrase';
 export const newUsername = () => `e2e_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
 
 export async function signIn(page: Page, username: string, create: boolean): Promise<void> {

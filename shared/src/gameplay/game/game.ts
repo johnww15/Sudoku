@@ -14,7 +14,7 @@ export interface Cell {
 }
 
 /** One cell's change within an undoable step: its value and notes before and after. */
-export interface CellChange {
+interface CellChange {
   index: number;
   before: { value: number; notes: number };
   after: { value: number; notes: number };

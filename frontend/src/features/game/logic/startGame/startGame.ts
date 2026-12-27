@@ -29,7 +29,7 @@ export interface StartedGame {
   replaces: SavedGame | null;
 }
 
-export interface StartRequest {
+interface StartRequest {
   difficulty: Difficulty;
   /** A specific puzzle number, or null for a new one. */
   number: number | null;
@@ -37,7 +37,7 @@ export interface StartRequest {
   seed: number | null;
 }
 
-export interface StartDependencies {
+interface StartDependencies {
   gameStore: GameStore;
   records: RecordStore;
   pool: PuzzlePool;

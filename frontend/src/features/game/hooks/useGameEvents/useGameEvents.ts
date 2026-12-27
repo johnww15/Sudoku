@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useLatest } from '../../../../hooks/useLatest/useLatest';
 import type { GameProgress } from '../../../../types/game';
 
-export interface GameEventHandlers {
+interface GameEventHandlers {
   /** After every change, once on mount, and as the clock ticks over to a new second. */
   onStateChange?: (state: GameState, progress: GameProgress & { failed: boolean }) => void;
   /** Once, when the board becomes solved. */

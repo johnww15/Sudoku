@@ -3,7 +3,7 @@ import { FULL_MASK, bitOf, digitsOf, popcount } from '../bits';
 
 export type PuzzleStatus = 'invalid' | 'unsolvable' | 'unique' | 'multiple';
 
-export interface PuzzleCheck {
+interface PuzzleCheck {
   status: PuzzleStatus;
   /** Number of solutions found, capped at the search limit (so at most 2 by default). */
   solutionCount: number;

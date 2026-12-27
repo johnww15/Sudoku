@@ -13,7 +13,7 @@ import { randomSeed } from '../../levels';
 import { startGame } from '../../logic/startGame/startGame';
 import type { StartedGame } from '../../logic/startGame/startGame';
 
-export interface PuzzleRequest {
+interface PuzzleRequest {
   difficulty: Difficulty | null;
   /** A specific puzzle number, or null for a new one. */
   number: number | null;

@@ -8,7 +8,7 @@ import { DIFFICULTY_ORDER } from '../../engine/grader/grader';
  *
  * Written with `zod/mini` and kept apart from the request schemas because the app ships this file.
  */
-export const puzzleSchema = z.object({
+const puzzleSchema = z.object({
   id: z.string().check(z.minLength(1)),
   difficulty: z.enum(DIFFICULTY_ORDER),
   number: z.int().check(z.minimum(1)),
@@ -34,7 +34,7 @@ export const healthResponseSchema = z.object({
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 
-export const userSchema = z.object({ username: z.string() });
+const userSchema = z.object({ username: z.string() });
 
 export type UserDto = z.infer<typeof userSchema>;
 
@@ -65,7 +65,7 @@ export const errorResponseSchema = z.object({
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 
 /** A finished game as the account holds it; the app's game records have the same shape. */
-export const gameSchema = z.object({
+const gameSchema = z.object({
   id: z.string(),
   puzzleId: z.string(),
   difficulty: z.enum(DIFFICULTY_ORDER),
@@ -81,7 +81,7 @@ export const gameSchema = z.object({
 
 export type GameDto = z.infer<typeof gameSchema>;
 
-export const unlockSchema = z.object({ code: z.string(), unlockedAt: z.int() });
+const unlockSchema = z.object({ code: z.string(), unlockedAt: z.int() });
 
 /** `GET` and `POST /api/achievements`: everything the account holds. */
 export const achievementsResponseSchema = z.object({

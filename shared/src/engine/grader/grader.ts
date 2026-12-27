@@ -29,7 +29,7 @@ export const DIFFICULTY_THRESHOLDS: Readonly<Record<Difficulty, { minScore: numb
   insane: { minScore: 200 },
 };
 
-export interface Grade {
+interface Grade {
   status: PuzzleStatus;
   solutionCount: number;
   /** Null unless the puzzle is unique and solvable with the supported techniques alone. */

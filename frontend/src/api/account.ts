@@ -1,7 +1,7 @@
 import { errorResponseSchema, meResponseSchema } from '@sudoku/shared/responses';
 import type { UserDto } from '@sudoku/shared/responses';
 
-export interface Credentials {
+interface Credentials {
   username: string;
   password: string;
 }

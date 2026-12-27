@@ -43,7 +43,7 @@ export const TOKEN_NAMES = [
 export type TokenName = (typeof TOKEN_NAMES)[number];
 export type Tokens = Record<TokenName, string>;
 
-export interface ThemeDefinition {
+interface ThemeDefinition {
   label: string;
   /** Tells the browser how to draw built-in controls and scrollbars. */
   colorScheme: 'light' | 'dark';
@@ -206,7 +206,7 @@ export function renderPrePaintScript(storageKey: string = SETTINGS_STORAGE_KEY):
 }
 
 /** WCAG relative luminance of a `#rrggbb` colour. */
-export function luminance(hex: string): number {
+function luminance(hex: string): number {
   const channel = (offset: number): number => {
     const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
     return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;

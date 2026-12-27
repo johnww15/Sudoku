@@ -2,7 +2,7 @@ import { healthResponseSchema, puzzlesResponseSchema } from '@sudoku/shared/resp
 
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'insane'] as const;
 
-export interface CheckOptions {
+interface CheckOptions {
   /** The site's address, for example https://example.com */
   url: string;
   /** How many migrations the deployed code was written for. */
