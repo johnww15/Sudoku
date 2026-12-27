@@ -83,6 +83,10 @@ Merging to `main` releases. The Vercel production build compiles the app and the
 - **Roll back a deployment:** in the Vercel project open Deployments, pick the last good one and choose _Promote to Production_ (or run `vercel rollback`). Frontend and API roll back together. This does **not** undo migrations; the older code runs on the newer schema, which the compatibility rule above allows.
 - **Roll back a migration:** Drizzle migrations only move forward. To undo one, write a new migration that reverses it. If data was damaged, restore the Neon `production` branch to a point in time before the migration (Neon console, Restore). Try risky migrations on a Neon branch first.
 
+## Security
+
+The assets, trust boundaries and accepted risks are in [`docs/threat-model.md`](docs/threat-model.md). The headers for the app are in `vercel.json`; the API sets its own. The one inline script (the theme, applied before first paint) is allowed by its hash, and a test fails when the script changes until the hash in `vercel.json` is updated. The API should connect with the restricted role in [`docs/app-database-role.sql`](docs/app-database-role.sql).
+
 ## Scripts
 
 Run from the repository root.
@@ -211,10 +215,10 @@ Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&
 
 Optional, username and password only, with **no recovery of any kind**; the registration form says so before the account is created. It keeps finished games, so statistics and history follow the player to other devices; settings, achievements and the game in progress stay on each device. Guests are unaffected.
 
-- **Endpoints:** `POST /api/auth/register`, `/login`, `/logout` and `GET /api/me`. Writes must be same-origin JSON.
+- **Endpoints:** `POST /api/auth/register`, `/login`, `/logout`, `/logout-all` and `GET /api/me`. Writes must be same-origin JSON.
 - **Passwords:** Argon2id (64 MiB, 3 passes), 10 to 128 characters, checked against a bundled list of 2,000 common ones. Only the hash is stored.
-- **Sessions:** a random token in an `HttpOnly; Secure; SameSite=Lax` cookie for 30 days. The database keeps its SHA-256, and logging out deletes it.
-- **Rate limits** (counted in Postgres, keys hashed): login 5 per username and 20 per address each 15 minutes; registration 5 per address and per username each hour. Anyone can use up a username's attempts, which locks it for up to 15 minutes.
+- **Sessions:** a random token in an `HttpOnly; Secure; SameSite=Lax` cookie for 30 days. The database keeps its SHA-256, and logging out deletes it; _Log out everywhere_ deletes all of the account's.
+- **Rate limits** (counted in Postgres, keys hashed): login 5 per username and 20 per address each 15 minutes; registration 5 per address and per username each hour; puzzle fetches 120 per address and saves 120 per account each 10 minutes. Anyone can use up a username's attempts, which locks it for up to 15 minutes.
 - **Testing on a phone:** the cookie is `Secure`, so signing in works on `https` and on `localhost`, but not on a plain `http` address on your network. Use a Vercel deployment.
 
 ### Saved games

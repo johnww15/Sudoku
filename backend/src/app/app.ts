@@ -15,6 +15,8 @@ import type { PreferenceStore } from '../preferences/preferenceStore/preferenceS
 import type { DatabaseStatus } from '../routes/health';
 import type { PuzzleStore } from '../routes/puzzles/puzzles';
 import { fail } from './fail';
+import { logError } from './log';
+import { address, allowed, tooMany } from './rateLimit';
 
 export interface AppDependencies {
   checkDatabase: () => Promise<DatabaseStatus>;
@@ -40,11 +42,17 @@ export function createApp({
   const app = new Hono().basePath('/api');
 
   app.notFound((c) => fail(c, 404, 'not_found', 'No such endpoint.'));
-  app.use(secureHeaders());
+  // The API only ever answers with JSON, so nothing in an answer may load or frame anything.
+  app.use(
+    secureHeaders({
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      strictTransportSecurity: 'max-age=63072000; includeSubDomains',
+      xFrameOptions: 'DENY',
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    }),
+  );
   app.onError((error, c) => {
-    // A failed query's own message lists its parameters, which can include a password hash.
-    const reason = error.cause instanceof Error ? error.cause.message : error.name;
-    console.error('Unhandled API error:', reason);
+    logError('unhandled', error);
     return fail(c, 500, 'internal', 'Something went wrong.');
   });
 
@@ -53,7 +61,7 @@ export function createApp({
       const { schemaVersion } = await checkDatabase();
       return c.json({ ok: true, app: APP_NAME, db: 'ok', schemaVersion } satisfies HealthResponse);
     } catch (error) {
-      console.error('Health check failed:', error instanceof Error ? error.message : error);
+      logError('health_check', error);
       return c.json({ ok: false, app: APP_NAME, db: 'error' } satisfies HealthResponse, 503);
     }
   });
@@ -69,6 +77,9 @@ export function createApp({
     const { difficulty, count, exclude, number } = parsed.data;
 
     try {
+      if (accounts && !(await allowed(accounts, 'puzzlesByAddress', address(c)))) {
+        return tooMany(c);
+      }
       // Results are random per request, so they must never be cached.
       c.header('Cache-Control', 'no-store');
       if (number !== undefined) {
@@ -86,7 +97,7 @@ export function createApp({
       });
       return c.json({ puzzles: picked } satisfies PuzzlesResponse);
     } catch (error) {
-      console.error('Puzzle lookup failed:', error instanceof Error ? error.message : error);
+      logError('puzzle_lookup', error);
       return fail(c, 503, 'unavailable', 'Puzzles are unavailable right now.');
     }
   });

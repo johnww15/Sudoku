@@ -23,6 +23,7 @@ function setup() {
   };
   // Only the session lookup is used here: any cookie belongs to "Player".
   const accounts = {
+    countAttempt: () => Promise.resolve(1),
     findSession: () => Promise.resolve({ id: 'u1', username: 'Player' }),
   } as unknown as AccountStore;
   const achievements = createMemoryAchievementStore();

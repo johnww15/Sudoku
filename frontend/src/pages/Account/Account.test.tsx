@@ -59,6 +59,20 @@ describe('account screen', () => {
     expect(await screen.findByLabelText('Username')).toBeDefined();
   });
 
+  it('logs out on every device', async () => {
+    let user: { username: string } | null = { username: 'player_one' };
+    const fetch = fakeApi(() => answer({ user }));
+    open();
+    await fill('player_one', 'a long unusual phrase');
+    submit();
+    expect(await screen.findByText('player_one')).toBeDefined();
+
+    user = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }));
+    expect(await screen.findByLabelText('Username')).toBeDefined();
+    expect(fetch).toHaveBeenCalledWith('/api/auth/logout-all', expect.anything());
+  });
+
   it('shows why the server refused', async () => {
     fakeApi(() => answer({ error: { code: 'rate_limited', message: 'Too many attempts.' } }, 429));
     open();

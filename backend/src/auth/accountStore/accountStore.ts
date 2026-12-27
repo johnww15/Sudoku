@@ -22,6 +22,8 @@ export interface AccountStore {
   /** The account behind an unexpired session. */
   findSession(tokenHash: string): Promise<Account | null>;
   deleteSession(tokenHash: string): Promise<void>;
+  /** Logs the user out on every device. */
+  deleteUserSessions(userId: string): Promise<void>;
   /** Counts one attempt against `key` and returns how many its current window has had. */
   countAttempt(key: string, windowMs: number): Promise<number>;
   clearAttempts(key: string): Promise<void>;
@@ -54,6 +56,10 @@ export function createAccountStore(getDb: () => Database): AccountStore {
       await db
         .delete(sessions)
         .where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, new Date())));
+      // Old rate-limit counters are dropped here; the longest window is an hour.
+      await db
+        .delete(authLimits)
+        .where(lt(authLimits.windowStart, new Date(Date.now() - 24 * 60 * 60 * 1000)));
       await db.insert(sessions).values({ userId, tokenHash, expiresAt, userAgent });
       await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
     },
@@ -69,6 +75,10 @@ export function createAccountStore(getDb: () => Database): AccountStore {
 
     async deleteSession(tokenHash) {
       await getDb().delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+    },
+
+    async deleteUserSessions(userId) {
+      await getDb().delete(sessions).where(eq(sessions.userId, userId));
     },
 
     async countAttempt(key, windowMs) {

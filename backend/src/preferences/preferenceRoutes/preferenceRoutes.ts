@@ -4,6 +4,7 @@ import type { Context, Hono } from 'hono';
 import type { BlankEnv, BlankSchema } from 'hono/types';
 import { fail } from '../../app/fail';
 import { sameOriginJson, smallBody } from '../../app/guards';
+import { allowed, tooMany } from '../../app/rateLimit';
 import type { AccountStore } from '../../auth/accountStore/accountStore';
 import { currentAccount } from '../../auth/currentAccount';
 import type { PreferenceStore } from '../preferenceStore/preferenceStore';
@@ -28,6 +29,7 @@ export function addPreferenceRoutes(
     c.header('Cache-Control', 'no-store');
     const account = await currentAccount(c, accounts);
     if (!account) return signedOut(c);
+    if (!(await allowed(accounts, 'writesByAccount', account.id))) return tooMany(c);
     const body = putPreferencesBodySchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return fail(c, 400, 'invalid_input', 'Those settings cannot be read.');
     const { username, settings, updatedAt } = body.data;

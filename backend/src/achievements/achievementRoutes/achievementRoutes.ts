@@ -5,6 +5,7 @@ import type { Context, Hono } from 'hono';
 import type { BlankEnv, BlankSchema } from 'hono/types';
 import { fail } from '../../app/fail';
 import { batchBody, sameOriginJson } from '../../app/guards';
+import { allowed, tooMany } from '../../app/rateLimit';
 import type { AccountStore } from '../../auth/accountStore/accountStore';
 import { currentAccount } from '../../auth/currentAccount';
 import type { GameStore } from '../../games/gameStore/gameStore';
@@ -44,6 +45,7 @@ export function addAchievementRoutes(
     c.header('Cache-Control', 'no-store');
     const account = await currentAccount(c, accounts);
     if (!account) return signedOut(c);
+    if (!(await allowed(accounts, 'writesByAccount', account.id))) return tooMany(c);
     const body = syncAchievementsBodySchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return fail(c, 400, 'invalid_input', 'Those achievements cannot be read.');
     const { username, timeZone, themesTried, unlocks } = body.data;

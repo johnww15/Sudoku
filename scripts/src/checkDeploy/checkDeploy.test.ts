@@ -13,10 +13,23 @@ interface Site {
   schemaVersion?: string | null;
   healthStatus?: number;
   puzzles?: unknown[];
+  headers?: Record<string, string>;
 }
 
-function fakeSite({ schemaVersion = '3', healthStatus = 200, puzzles = [puzzle] }: Site = {}) {
+const HEADERS = {
+  'content-security-policy': "default-src 'self'",
+  'strict-transport-security': 'max-age=1',
+  'x-content-type-options': 'nosniff',
+};
+
+function fakeSite({
+  schemaVersion = '3',
+  healthStatus = 200,
+  puzzles = [puzzle],
+  headers = HEADERS,
+}: Site = {}) {
   return (input: Parameters<typeof fetch>[0]) => {
+    if ((input as URL).pathname === '/') return Promise.resolve(new Response('', { headers }));
     const health = (input as URL).href.endsWith('/api/health');
     const body = health
       ? { ok: healthStatus === 200, app: 'Sudoku', db: 'ok', schemaVersion }
@@ -35,6 +48,15 @@ describe('checkDeploy', () => {
 
   it('passes when the database is ahead of the code, as after a rollback', async () => {
     expect(await check(fakeSite({ schemaVersion: '4' }))).toEqual([]);
+  });
+
+  it('fails when the page has lost a security header', async () => {
+    const rest = Object.fromEntries(
+      Object.entries(HEADERS).filter(([name]) => name !== 'content-security-policy'),
+    );
+    expect(await check(fakeSite({ headers: rest }))).toEqual([
+      'The page is served without content-security-policy.',
+    ]);
   });
 
   it('fails when a migration has not been applied', async () => {
