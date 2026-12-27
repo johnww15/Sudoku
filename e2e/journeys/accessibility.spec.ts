@@ -1,7 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { PALETTE_IDS, THEME_IDS } from '@sudoku/shared';
 import type { Page } from '@playwright/test';
-import { answers, enter, newGame, newUsername, signIn, solveBoard } from '../support/game';
+import {
+  answers,
+  boardReady,
+  enter,
+  newGame,
+  newUsername,
+  signIn,
+  solveBoard,
+} from '../support/game';
 import { expect, test } from '../support/test';
 
 /** Nothing serious or critical on the screen as it stands. */
@@ -90,4 +98,39 @@ test('a signed-in player’s screens pass axe', async ({ page }) => {
   await check(page, 'account, signed in');
   await page.goto('/');
   await check(page, 'home, signed in');
+});
+
+test('the screens that only trouble reaches pass axe', async ({ page }) => {
+  const openNumber = async (number: string) => {
+    await page.getByRole('button', { name: /go to puzzle/i }).click();
+    await page.getByLabel('Puzzle number').fill(number);
+    await page.getByRole('button', { name: 'Go', exact: true }).click();
+  };
+
+  await page.goto('/');
+  await openNumber('99999');
+  await expect(page.getByRole('button', { name: /home|back/i }).first()).toBeVisible();
+  await check(page, 'no such puzzle');
+
+  await page.goto('/settings');
+  await page.getByLabel(/^Three strikes/).check();
+  await page.goto('/');
+  await newGame(page, 'Easy');
+  const [first, second, third] = await answers(page);
+  const wrong = ({ index, digit }: { index: number; digit: string }) =>
+    enter(page, index, String((Number(digit) % 9) + 1));
+  await wrong(first!);
+
+  await page.getByRole('button', { name: 'Home' }).click();
+  await openNumber('2');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await check(page, 'game already in progress');
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Resume/ }).click();
+  await boardReady(page);
+  await wrong(second!);
+  await wrong(third!);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await check(page, 'three strikes');
 });
