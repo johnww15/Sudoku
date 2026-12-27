@@ -47,7 +47,7 @@ export async function solveBoard(page: Page): Promise<void> {
   const [first, ...rest] = await answers(page);
   if (!first) throw new Error('There is nothing left to solve.');
   await enter(page, first.index, first.digit);
-  await page.clock.fastForward('02:00');
+  await page.clock.runFor('02:00');
   for (const { index, digit } of rest) await enter(page, index, digit);
   await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
 }

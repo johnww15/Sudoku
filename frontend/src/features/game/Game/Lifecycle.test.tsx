@@ -88,6 +88,17 @@ describe('timer', () => {
     expect(screen.getByText('0:03')).toBeInTheDocument();
   });
 
+  it('does not count a time the app was frozen without saying it was hidden', () => {
+    render(<Game puzzle={puzzle} solution={solution} />);
+    fireEvent.click(cell());
+    elapse(2000);
+    // A locked phone: the clock moves on while nothing in the page runs, and no event is sent.
+    vi.setSystemTime(Date.now() + 600_000);
+    // The first look after waking finds the gap; the clock runs on from there.
+    elapse(1250);
+    expect(screen.getByText('0:03')).toBeInTheDocument();
+  });
+
   it('reports the elapsed time as it changes', () => {
     const onStateChange = vi.fn();
     render(
