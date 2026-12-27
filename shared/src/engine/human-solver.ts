@@ -19,7 +19,7 @@ import type { Technique } from './techniques/techniques';
 /** Difficulty bands, easiest to hardest. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'insane';
 
-export interface TechniqueInfo {
+interface TechniqueInfo {
   name: TechniqueName;
   find: Technique;
   /** The easiest difficulty a puzzle needing this technique can have. */
@@ -46,7 +46,7 @@ export const TECHNIQUES: readonly TechniqueInfo[] = [
   { name: 'swordfish', find: swordfish, level: 'insane', weight: 44 },
 ];
 
-export interface HumanSolveResult {
+interface HumanSolveResult {
   /** True when the technique list alone filled every cell. */
   solved: boolean;
   /** The board when solving stopped. */

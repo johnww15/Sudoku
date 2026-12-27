@@ -5,7 +5,7 @@ import { BOARD_SIZE, CELL_COUNT, formatPuzzle, parsePuzzle } from '../../gamepla
  * `result[i] = grid[map[i]]`. Moving cells around never changes whether a Sudoku has a unique
  * solution or which techniques it needs, and neither does renaming the digits.
  */
-export type CellMap = readonly number[];
+type CellMap = readonly number[];
 
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
@@ -135,7 +135,7 @@ function randomLineOrder(random: () => number): number[] {
   );
 }
 
-export interface DisguisedPuzzle {
+interface DisguisedPuzzle {
   puzzle: string;
   solution: string;
 }

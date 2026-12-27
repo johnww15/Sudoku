@@ -15,47 +15,6 @@
     calc(0.75rem + env(safe-area-inset-bottom)) calc(0.5rem + env(safe-area-inset-left));
 }
 
-.header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 2.75rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.homeButton,
-.settingsButton {
-  position: absolute;
-  right: 0;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--accent);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.homeButton {
-  right: auto;
-  left: 0;
-}
-
-.homeButton:focus-visible,
-.settingsButton:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 .boardArea {
   --board-size: calc(100dvh - var(--chrome-height));
 
@@ -87,48 +46,6 @@
   gap: 0.5rem;
   width: 100%;
   min-height: var(--pad-height);
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 2.25rem;
-  padding: 0 0.25rem;
-}
-
-.statusItem {
-  margin: 0;
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.statusItem[data-warn] {
-  color: var(--digit-error);
-}
-
-.pauseButton {
-  min-height: 2.25rem;
-  padding: 0 1rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--accent);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pauseButton:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.pauseButton:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .pad {
@@ -171,50 +88,6 @@
   font-weight: 700;
 }
 
-.solved {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-height: var(--pad-height);
-}
-
-.solvedText {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.solvedStats {
-  margin: 0;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.again {
-  min-height: 3.25rem;
-  padding: 0 2rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 1.125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.again:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.titleBlock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 @media (orientation: landscape) and (min-width: 700px) {
   .game {
     display: grid;
@@ -226,10 +99,6 @@
     align-items: center;
     column-gap: 2rem;
     max-width: 60rem;
-  }
-
-  .header {
-    grid-area: header;
   }
 
   .boardArea {
@@ -244,8 +113,7 @@
 }
 
 /* Short landscape phones (any width): the board on one side and the controls on the other, nothing
-   below the fold. Only the settings button stays from the header. This block comes after the wide
-   landscape one so it wins where both apply. */
+   below the fold. This block comes after the wide landscape one so it wins where both apply. */
 @media (orientation: landscape) and (max-height: 520px) {
   .game {
     display: grid;
@@ -261,22 +129,6 @@
     max-width: 60rem;
   }
 
-  /* The settings button gets its own row above the controls, so the two can never overlap. */
-  .header {
-    grid-area: header;
-    justify-content: flex-end;
-    width: auto;
-  }
-
-  .titleBlock,
-  .homeButton {
-    display: none;
-  }
-
-  .settingsButton {
-    position: static;
-  }
-
   /* The page padding (1.25rem) and the notes banner with its gap (1.5rem) sit above and below the
      board, so the board gets the rest of the height. */
   .boardArea {
@@ -288,13 +140,6 @@
   .controls {
     grid-area: controls;
   }
-}
-
-.caption {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  line-height: 1;
 }
 
 .boardArea[data-loading] {
@@ -309,22 +154,6 @@
   50% {
     opacity: 0.6;
   }
-}
-
-/* Left-handed mode mirrors the layout: header buttons swap sides, the status row and the action
-   bar read right to left, and in landscape the controls move to the left of the board. */
-:global(:root[data-hand='left']) .homeButton {
-  right: 0;
-  left: auto;
-}
-
-:global(:root[data-hand='left']) .settingsButton {
-  right: auto;
-  left: 0;
-}
-
-:global(:root[data-hand='left']) .status {
-  flex-direction: row-reverse;
 }
 
 @media (orientation: landscape) and (min-width: 700px) {
@@ -342,9 +171,5 @@
     grid-template-areas:
       'header board'
       'controls board';
-  }
-
-  :global(:root[data-hand='left']) .header {
-    justify-content: flex-start;
   }
 }

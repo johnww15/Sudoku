@@ -16,7 +16,7 @@ import type { GameStore } from '../gameStore/gameStore';
 import { validateGame } from '../validateGame/validateGame';
 
 /** Far more than anyone plays, and a stop on one account filling the database. */
-export const MAX_GAMES_PER_ACCOUNT = 10_000;
+const MAX_GAMES_PER_ACCOUNT = 10_000;
 
 export function addGameRoutes(
   app: Hono<BlankEnv, BlankSchema, '/api'>,

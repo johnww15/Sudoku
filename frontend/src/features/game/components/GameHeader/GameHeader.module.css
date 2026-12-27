@@ -1,0 +1,96 @@
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.homeButton,
+.settingsButton {
+  position: absolute;
+  right: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.homeButton {
+  right: auto;
+  left: 0;
+}
+
+.homeButton:focus-visible,
+.settingsButton:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .header {
+    grid-area: header;
+  }
+}
+
+/* Short landscape phones: only the settings button stays from the header. This block comes after the
+   wide landscape one so it wins where both apply. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* The settings button gets its own row above the controls, so the two can never overlap. */
+  .header {
+    grid-area: header;
+    justify-content: flex-end;
+    width: auto;
+  }
+
+  .titleBlock,
+  .homeButton {
+    display: none;
+  }
+
+  .settingsButton {
+    position: static;
+  }
+}
+
+.caption {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+/* Left-handed mode: the header buttons swap sides. */
+:global(:root[data-hand='left']) .homeButton {
+  right: 0;
+  left: auto;
+}
+
+:global(:root[data-hand='left']) .settingsButton {
+  right: auto;
+  left: 0;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :global(:root[data-hand='left']) .header {
+    justify-content: flex-start;
+  }
+}

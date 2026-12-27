@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import styles from './Snackbar.module.css';
 
 /** How long a snackbar stays before it closes itself. */
-export const SNACKBAR_MS = 8000;
+const SNACKBAR_MS = 8000;
 
 interface SnackbarProps {
   message: string;

@@ -5,8 +5,7 @@ import type { FinishedGame } from '@sudoku/shared/api';
 const MIN_MS_PER_CELL = 500;
 const CLOCK_SLACK_MS = 24 * 60 * 60 * 1000;
 
-export type Validation =
-  { ok: true; game: FinishedGame } | { ok: false; id: string; reason: string };
+type Validation = { ok: true; game: FinishedGame } | { ok: false; id: string; reason: string };
 
 const idOf = (value: unknown): string => {
   const id = (value as { id?: unknown } | null)?.id;

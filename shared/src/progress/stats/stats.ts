@@ -13,14 +13,14 @@ export interface StatsGame {
   endedAt: number;
 }
 
-export interface BestTimes {
+interface BestTimes {
   /** Fastest completed game, with or without hints; null until one is completed. */
   overall: number | null;
   /** Fastest completed game that used no hints. */
   hintFree: number | null;
 }
 
-export interface Stats {
+interface Stats {
   /** Every game that ended: completed, failed or abandoned. */
   played: number;
   won: number;

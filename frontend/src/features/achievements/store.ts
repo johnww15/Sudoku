@@ -2,7 +2,7 @@ import { get, set } from 'idb-keyval';
 import { createContext, useContext } from 'react';
 
 /** One unlocked achievement. Kept minimal so merging devices later is a union by `code`. */
-export interface UnlockRecord {
+interface UnlockRecord {
   code: string;
   unlockedAt: number;
   /** The game that earned it, or null when it came from something else (a theme change). */
@@ -46,7 +46,7 @@ function isUnlock(value: unknown): value is UnlockRecord {
   );
 }
 
-export function parseAchievementData(value: unknown): AchievementData {
+function parseAchievementData(value: unknown): AchievementData {
   if (typeof value !== 'object' || value === null) return empty();
   const data = value as Record<string, unknown>;
   const seen = new Set<string>();
@@ -71,7 +71,7 @@ function parseAccount(value: unknown): AccountAchievements | undefined {
 }
 
 /** Keeps unlocks in IndexedDB, falling back to memory where it is unavailable (private windows). */
-export function createIndexedDbAchievementStore(): AchievementStore {
+function createIndexedDbAchievementStore(): AchievementStore {
   let memory = empty();
   return {
     async load() {

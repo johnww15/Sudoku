@@ -149,7 +149,7 @@ frontend/src/
   main.tsx, styles.css            entry point and global styles
   App/                            routes and the app-wide test
   api/  constants/  types/  hooks/   fetch helpers, routes and query keys, shared types, shared hooks
-  components/                     shared UI: ApiStatus/, ErrorBoundary/
+  components/                     shared UI: ErrorBoundary/
   features/account/               login and registration form, who is signed in
   features/sync/                  queue of games for the account, upload offer, history
   pages/                          one folder per screen: Home/ (+ components/), Play/, Completion/, Stats/, SettingsPage/
@@ -229,7 +229,7 @@ Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&
 
 ### Accounts
 
-Optional, username and password only, with **no recovery of any kind**; the registration form says so before the account is created. It keeps finished games, so statistics and history follow the player to other devices; settings, achievements and the game in progress stay on each device. Guests are unaffected.
+Optional, username and password only, with **no recovery of any kind**; the registration form says so before the account is created. It keeps finished games, so statistics and history follow the player to other devices; achievements and settings follow too, while the game in progress stays on its device. Guests are unaffected.
 
 - **Endpoints:** `POST /api/auth/register`, `/login`, `/logout`, `/logout-all` and `GET /api/me`. Writes must be same-origin JSON.
 - **Passwords:** Argon2id (64 MiB, 3 passes), 10 to 128 characters, checked against a bundled list of 2,000 common ones. Only the hash is stored.

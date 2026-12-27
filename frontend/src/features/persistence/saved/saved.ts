@@ -77,7 +77,7 @@ export function parseSavedGame(raw: unknown): SavedGame | null {
 }
 
 /** Keeps the game in IndexedDB, falling back to memory where it is unavailable (private windows). */
-export function createIndexedDbGameStore(): GameStore {
+function createIndexedDbGameStore(): GameStore {
   let memory: SavedGame | null = null;
   return {
     async load() {

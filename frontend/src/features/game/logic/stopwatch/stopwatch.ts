@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /** Adds up the time spent running. Takes the clock as an argument so tests can drive it. */
-export interface Stopwatch {
+interface Stopwatch {
   start(now: number): void;
   stop(now: number): void;
   elapsed(now: number): number;

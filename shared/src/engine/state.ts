@@ -14,7 +14,7 @@ export type TechniqueName =
   | 'xyWing'
   | 'swordfish';
 
-export interface Placement {
+interface Placement {
   cell: number;
   digit: number;
 }

@@ -1,7 +1,7 @@
 import type { Difficulty } from '../../engine/grader/grader';
 import type { TechniqueName } from '../../engine/state';
 
-export interface GradedPuzzle {
+interface GradedPuzzle {
   puzzle: string;
   difficulty: Difficulty;
   /** The heaviest technique the human solver needed (the grader never requires guessing). */

@@ -10,7 +10,7 @@ interface Colours {
   hint: string;
 }
 
-export interface PaletteDefinition {
+interface PaletteDefinition {
   label: string;
   /** For light and dark backgrounds. `classic` has neither: it is the theme's own colours. */
   colours?: { light: Colours; dark: Colours };
@@ -71,7 +71,7 @@ export const PALETTES: Record<PaletteId, PaletteDefinition> = {
 };
 
 /** `amount` of `colour` over `base`, both `#rrggbb`. */
-export function mix(colour: string, base: string, amount: number): string {
+function mix(colour: string, base: string, amount: number): string {
   const channel = (offset: number) => {
     const from = parseInt(base.slice(offset, offset + 2), 16);
     const to = parseInt(colour.slice(offset, offset + 2), 16);
@@ -91,7 +91,7 @@ const TINTS: Record<ThemeId, [number, number, number]> = {
 };
 
 /** The tokens a palette replaces in one theme. */
-export function paletteTokens(theme: ThemeId, palette: PaletteId): Partial<Tokens> {
+function paletteTokens(theme: ThemeId, palette: PaletteId): Partial<Tokens> {
   const colours = PALETTES[palette].colours?.[THEMES[theme].colorScheme];
   if (!colours) return {};
   const base = THEMES[theme].tokens['cell-bg'];

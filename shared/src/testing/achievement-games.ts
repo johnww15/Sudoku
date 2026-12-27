@@ -6,7 +6,7 @@ export const DAY = 86_400_000;
 /** Midday UTC on a fixed date; day numbers come from the local calendar, so tests pass dayOf. */
 export const BASE = Date.UTC(2026, 0, 1, 12);
 
-export const dayOf = (ms: number) => Math.floor(ms / DAY);
+const dayOf = (ms: number) => Math.floor(ms / DAY);
 
 /** Stats options pinned far past BASE, so a streak is never cut short by "today". */
 export const OPTIONS = { now: BASE + 400 * DAY, dayOf };

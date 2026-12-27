@@ -4,7 +4,7 @@ import type { GameRecord, RecordStore } from '../../persistence/records/records'
 import { waitingFor } from '../outbox/outbox';
 import type { Outbox } from '../outbox/outbox';
 
-export interface FlushDependencies {
+interface FlushDependencies {
   records: RecordStore;
   outbox: Outbox;
   send: (username: string, games: GameRecord[]) => Promise<SaveGamesResponse>;

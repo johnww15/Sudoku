@@ -4,12 +4,12 @@ import type { GameStore } from '../../games/gameStore/gameStore';
 import type { AchievementStore, StoredUnlock } from '../achievementStore/achievementStore';
 import { calendar } from '../calendar';
 
-export interface AwardStores {
+interface AwardStores {
   games: Pick<GameStore, 'list'>;
   achievements: AchievementStore;
 }
 
-export interface AwardOptions {
+interface AwardOptions {
   /** The game that was just saved, when there was only one. */
   gameId?: string | undefined;
   now?: number;
@@ -53,7 +53,7 @@ export async function awardAchievements(
   );
 }
 
-export interface BackfillReport {
+interface BackfillReport {
   players: number;
   /** How many players were newly given each achievement. */
   awarded: Record<string, number>;
