@@ -22,7 +22,7 @@ export function GameStatus({
 }: GameStatusProps) {
   return (
     <div className={styles.status}>
-      <p className={styles.statusItem} aria-label={`Time ${formatElapsed(elapsedMs)}`}>
+      <p className={styles.statusItem} role="timer" aria-label={`Time ${formatElapsed(elapsedMs)}`}>
         <span aria-hidden="true">{formatElapsed(elapsedMs)}</span>
       </p>
       <p className={styles.statusItem} data-warn={mistakes >= STRIKE_LIMIT - 1 || undefined}>
