@@ -63,6 +63,15 @@ export const loginBodySchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
 });
 
+/** Body of `POST /api/auth/password`. */
+export const changePasswordBodySchema = z.object({
+  currentPassword: loginBodySchema.shape.password,
+  newPassword: registerBodySchema.shape.password,
+});
+
+/** Body of `DELETE /api/me`. Deleting cannot be undone, so the password is asked again. */
+export const deleteAccountBodySchema = z.object({ password: loginBodySchema.shape.password });
+
 const MAX_ELAPSED_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** One finished game sent to the account. `id` is the device's own, which makes retries harmless. */

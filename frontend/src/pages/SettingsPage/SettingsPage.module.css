@@ -107,6 +107,13 @@
   accent-color: var(--accent);
 }
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
 .fieldSelect {
   min-height: clamp(1.875rem, 4.8dvh, 2.5rem);
   padding: 0 0.5rem;

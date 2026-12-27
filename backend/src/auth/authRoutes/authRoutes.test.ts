@@ -19,6 +19,16 @@ function memoryStore() {
       return Promise.resolve(user);
     },
     findUser: (username) => Promise.resolve(find(username) ?? null),
+    setPassword(userId, passwordHash) {
+      for (const user of users) if (user.id === userId) user.passwordHash = passwordHash;
+      return Promise.resolve();
+    },
+    deleteUser(userId) {
+      const at = users.findIndex((user) => user.id === userId);
+      if (at >= 0) users.splice(at, 1);
+      for (const [hash, owner] of sessions) if (owner === userId) sessions.delete(hash);
+      return Promise.resolve();
+    },
     createSession({ userId, tokenHash }) {
       sessions.set(tokenHash, userId);
       return Promise.resolve();
@@ -65,7 +75,7 @@ function setup() {
     (await app.request('/api/me', { headers: cookie ? { Cookie: cookie } : {} })).json();
   const register = (username = 'player_one', password = PASSWORD) =>
     post('register', { username, password });
-  return { ...memory, post, me, register };
+  return { ...memory, app, post, me, register };
 }
 
 const cookieOf = (response: Response) => response.headers.get('set-cookie')?.split(';')[0] ?? '';
@@ -163,5 +173,73 @@ describe('accounts', () => {
     expect((await register()).status).toBe(500);
     expect(logged.mock.calls.flat().join(' ')).not.toContain('argon2');
     logged.mockRestore();
+  });
+});
+
+describe('changing the password and deleting the account', () => {
+  const NEW_PASSWORD = 'another unusual phrase';
+
+  async function signedIn() {
+    const app = setup();
+    const first = cookieOf(await app.register());
+    const second = cookieOf(
+      await app.post('login', { username: 'player_one', password: PASSWORD }),
+    );
+    const remove = (body: unknown, cookie: string) =>
+      app.app.request('/api/me', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify(body),
+      });
+    return { ...app, first, second, remove };
+  }
+
+  it('changes the password and logs out every other session', async () => {
+    const { post, me, first, second } = await signedIn();
+    const body = { currentPassword: PASSWORD, newPassword: NEW_PASSWORD };
+
+    const response = await post('password', body, { Cookie: second });
+
+    expect(response.status).toBe(200);
+    expect(await me(first)).toEqual({ user: null });
+    expect(await me(second)).toEqual({ user: null });
+    expect(await me(cookieOf(response))).toEqual({ user: { username: 'player_one' } });
+    const old = await post('login', { username: 'player_one', password: PASSWORD });
+    expect(old.status).toBe(401);
+    const fresh = await post('login', { username: 'player_one', password: NEW_PASSWORD });
+    expect(fresh.status).toBe(200);
+  });
+
+  it.each([
+    ['a wrong current password', 'not the password', NEW_PASSWORD, 401],
+    ['a short new password', PASSWORD, 'short', 400],
+    ['a common new password', PASSWORD, '1234567890', 400],
+  ])('refuses %s', async (_, currentPassword, newPassword, status) => {
+    const { post, me, first } = await signedIn();
+    const response = await post('password', { currentPassword, newPassword }, { Cookie: first });
+    expect(response.status).toBe(status);
+    expect(await me(first)).toEqual({ user: { username: 'player_one' } });
+  });
+
+  it('deletes the account only with the right password', async () => {
+    const { remove, me, users, first, second } = await signedIn();
+    expect((await remove({ password: 'not the password' }, first)).status).toBe(401);
+    expect(users).toHaveLength(1);
+
+    const response = await remove({ password: PASSWORD }, first);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('set-cookie')).toMatch(/session=; Max-Age=0/);
+    expect(users).toHaveLength(0);
+    expect(await me(second)).toEqual({ user: null });
+  });
+
+  it('asks a guest to log in, and limits guesses at the password', async () => {
+    const { remove, first } = await signedIn();
+    expect((await remove({ password: PASSWORD }, '')).status).toBe(401);
+    for (let n = 0; n < LIMITS.passwordByAccount.max; n += 1) {
+      await remove({ password: 'not the password' }, first);
+    }
+    expect((await remove({ password: PASSWORD }, first)).status).toBe(429);
   });
 });

@@ -311,7 +311,11 @@ In-progress game state (board, notes, undo stack) stays on-device by default; op
 | POST    | `/auth/register`              | Create account and start session                                    |
 | POST    | `/auth/login`                 | Start session                                                       |
 | POST    | `/auth/logout`                | End session                                                         |
-| GET     | `/me`                         | Current user, preferences                                           |
+| GET     | `/me`                         | Current user                                                        |
+| DELETE  | `/me`                         | Delete the account and all its data (password required)             |
+| GET     | `/me/export`                  | Download the account's data as JSON                                 |
+| POST    | `/auth/password`              | Change password; other sessions are ended                           |
+| POST    | `/auth/logout-all`            | End every session                                                   |
 | GET     | `/puzzles?difficulty=&count=` | Fetch puzzle(s), preferring unseen; `number=` fetches one by number |
 | POST    | `/games`                      | Submit a completed/abandoned game (idempotent on `client_game_id`)  |
 | POST    | `/games/import`               | Bulk-import guest history on registration                           |
@@ -382,7 +386,6 @@ Request and response schemas live in `shared/src/api`, and the client validates 
 6. **Account deletion and data export:** included before launch.
 7. **Sound and haptics:** haptics in v1, sound deferred.
 
-**Still open**
+**Settled at launch**
 
-- Name and branding for the app, favicon and PWA icon.
-- Licence for the repository (and whether it is public or private).
+Nothing. The app is named Sudoku, with its own icon set, and the repository is public under the MIT licence.

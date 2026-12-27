@@ -1,0 +1,57 @@
+.page {
+  width: 100%;
+  max-width: 30rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(0.75rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+  line-height: 1.5;
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.back {
+  position: absolute;
+  left: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.version {
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.heading {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.0625rem;
+}
+
+/* Left-aligned text needs no width adjustment when enlarged; only the title must clear Back. */
+@media (max-width: 19em) {
+  .header {
+    justify-content: flex-end;
+  }
+}
