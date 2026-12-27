@@ -190,10 +190,18 @@ export function renderThemeCss(): string {
   return `${parts.join('\n\n')}\n`;
 }
 
-/** The theme to show for a setting, given whether the device prefers dark. */
-export function resolveTheme(setting: ThemeSetting, systemDark: boolean): ThemeId {
-  if (setting === 'system') return systemDark ? 'dark' : 'light';
-  return setting;
+/**
+ * The theme to show for a setting, given what the device prefers. The high contrast theme is a light
+ * one, so a device in dark mode stays dark whatever contrast it asks for.
+ */
+export function resolveTheme(
+  setting: ThemeSetting,
+  systemDark: boolean,
+  moreContrast = false,
+): ThemeId {
+  if (setting !== 'system') return setting;
+  if (systemDark) return 'dark';
+  return moreContrast ? 'high-contrast' : 'light';
 }
 
 /**
@@ -202,7 +210,7 @@ export function resolveTheme(setting: ThemeSetting, systemDark: boolean): ThemeI
  */
 export function renderPrePaintScript(storageKey: string = SETTINGS_STORAGE_KEY): string {
   const colors = Object.fromEntries(THEME_IDS.map((id) => [id, THEMES[id].tokens['theme-color']]));
-  return `(function(){try{var t='system',p='classic',f='system';var r=localStorage.getItem(${JSON.stringify(storageKey)});if(r){var d=JSON.parse(r);var s=d&&d.settings;if(s){if(typeof s.theme==='string')t=s.theme;if(${JSON.stringify(PALETTE_IDS)}.indexOf(s.palette)>=0)p=s.palette;if(${JSON.stringify(FONT_IDS)}.indexOf(s.font)>=0)f=s.font;}}var c=${JSON.stringify(colors)};if(!c[t])t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var e=document.documentElement;e.setAttribute('data-theme',t);e.setAttribute('data-palette',p);e.setAttribute('data-font',f);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c[t]);}catch(x){}})();`;
+  return `(function(){try{var t='system',p='classic',f='system';var r=localStorage.getItem(${JSON.stringify(storageKey)});if(r){var d=JSON.parse(r);var s=d&&d.settings;if(s){if(typeof s.theme==='string')t=s.theme;if(${JSON.stringify(PALETTE_IDS)}.indexOf(s.palette)>=0)p=s.palette;if(${JSON.stringify(FONT_IDS)}.indexOf(s.font)>=0)f=s.font;}}var c=${JSON.stringify(colors)};if(!c[t])t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':matchMedia('(prefers-contrast: more)').matches?'high-contrast':'light';var e=document.documentElement;e.setAttribute('data-theme',t);e.setAttribute('data-palette',p);e.setAttribute('data-font',f);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c[t]);}catch(x){}})();`;
 }
 
 /** WCAG relative luminance of a `#rrggbb` colour. */

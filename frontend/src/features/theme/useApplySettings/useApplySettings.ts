@@ -25,9 +25,9 @@ function useMediaQuery(query: string): boolean {
 export function applySettings(
   root: HTMLElement,
   settings: Settings,
-  device: { dark: boolean; reduceMotion: boolean },
+  device: { dark: boolean; reduceMotion: boolean; moreContrast?: boolean },
 ): void {
-  const theme = resolveTheme(settings.theme, device.dark);
+  const theme = resolveTheme(settings.theme, device.dark, device.moreContrast);
   root.dataset.theme = theme;
   root.dataset.palette = settings.palette;
   root.dataset.font = settings.font;
@@ -51,7 +51,8 @@ export function applySettings(
 export function useResolvedTheme(): ThemeId {
   const [settings] = useSettings();
   const dark = useMediaQuery('(prefers-color-scheme: dark)');
-  return resolveTheme(settings.theme, dark);
+  const moreContrast = useMediaQuery('(prefers-contrast: more)');
+  return resolveTheme(settings.theme, dark, moreContrast);
 }
 
 /** Keeps the page in step with the settings and with the device's dark mode and motion setting. */
@@ -59,7 +60,8 @@ export function useApplySettings(): void {
   const [settings] = useSettings();
   const dark = useMediaQuery('(prefers-color-scheme: dark)');
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const moreContrast = useMediaQuery('(prefers-contrast: more)');
   useEffect(() => {
-    applySettings(document.documentElement, settings, { dark, reduceMotion });
-  }, [settings, dark, reduceMotion]);
+    applySettings(document.documentElement, settings, { dark, reduceMotion, moreContrast });
+  }, [settings, dark, reduceMotion, moreContrast]);
 }

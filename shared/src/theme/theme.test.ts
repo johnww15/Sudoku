@@ -118,6 +118,9 @@ describe('resolveTheme', () => {
   it('follows the device only for the system setting', () => {
     expect(resolveTheme('system', true)).toBe('dark');
     expect(resolveTheme('system', false)).toBe('light');
+    expect(resolveTheme('system', false, true)).toBe('high-contrast');
+    expect(resolveTheme('system', true, true)).toBe('dark');
+    expect(resolveTheme('light', false, true)).toBe('light');
     expect(resolveTheme('amoled', false)).toBe('amoled');
     expect(resolveTheme('light', true)).toBe('light');
   });

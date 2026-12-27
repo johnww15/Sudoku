@@ -42,7 +42,11 @@ export function Completion({
         {level} #{record.number}
       </p>
 
-      <p className={styles.time} aria-label={`Time ${formatElapsed(record.elapsedMs)}`}>
+      <p
+        className={styles.time}
+        role="timer"
+        aria-label={`Time ${formatElapsed(record.elapsedMs)}`}
+      >
         {formatElapsed(record.elapsedMs)}
       </p>
 
