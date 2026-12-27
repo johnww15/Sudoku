@@ -1,0 +1,37 @@
+.solved {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: var(--pad-height);
+}
+
+.solvedText {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.solvedStats {
+  margin: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.again {
+  min-height: 3.25rem;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.again:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}

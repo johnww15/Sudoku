@@ -61,9 +61,3 @@ export interface AchievementDefinition {
   on: readonly AchievementEventType[];
   reward?: AchievementReward;
 }
-
-export interface Unlock {
-  code: string;
-  /** When it was unlocked, in milliseconds since the epoch. */
-  unlockedAt: number;
-}

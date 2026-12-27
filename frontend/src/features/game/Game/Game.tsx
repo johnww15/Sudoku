@@ -2,8 +2,6 @@ import {
   APP_NAME,
   createGame,
   createSessionReducer,
-  formatElapsed,
-  getHighlights,
   HINT_LIMIT,
   hintTarget,
   remainingByDigit,
@@ -15,12 +13,16 @@ import { useCallback, useMemo, useReducer, useState } from 'react';
 import { useSettings } from '../../settings/useSettings/useSettings';
 import { ActionBar } from '../components/ActionBar/ActionBar';
 import { Board } from '../components/Board/Board';
+import { GameHeader } from '../components/GameHeader/GameHeader';
+import { GameOver } from '../components/GameOver/GameOver';
+import { GameStatus } from '../components/GameStatus/GameStatus';
 import styles from './Game.module.css';
 import { NumberPad } from '../components/NumberPad/NumberPad';
 import { SettingsPanel } from '../components/SettingsPanel/SettingsPanel';
 import { vibrate } from '../logic/haptics/haptics';
 import { useStopwatch } from '../logic/stopwatch/stopwatch';
 import { useGameEvents } from '../hooks/useGameEvents/useGameEvents';
+import { useHighlights } from '../hooks/useHighlights/useHighlights';
 import { useGameKeyboard } from '../hooks/useGameKeyboard/useGameKeyboard';
 import { useMistakeHaptics } from '../hooks/useMistakeHaptics/useMistakeHaptics';
 import { useNotice } from '../hooks/useNotice/useNotice';
@@ -59,8 +61,6 @@ interface GameProps {
   /** Shown on the game-over panel after three strikes. Defaults to `solvedActions`. */
   failedActions?: ReactNode;
 }
-
-const NO_CELLS: ReadonlySet<number> = new Set();
 
 export function Game({
   puzzle,
@@ -119,20 +119,7 @@ export function Game({
   const selectedValue = state.selected === null ? 0 : (state.cells[state.selected]?.value ?? 0);
   const focusDigit = activeDigit ?? (selectedValue === 0 ? null : selectedValue);
 
-  const highlights = useMemo(() => {
-    const all = getHighlights(state.cells, state.selected, activeDigit);
-    return {
-      sameDigit: all.sameDigit,
-      peers: settings.peerHighlight ? all.peers : NO_CELLS,
-      conflicts: settings.conflictHighlight ? all.conflicts : NO_CELLS,
-    };
-  }, [
-    state.cells,
-    state.selected,
-    activeDigit,
-    settings.peerHighlight,
-    settings.conflictHighlight,
-  ]);
+  const highlights = useHighlights(state, activeDigit, settings);
 
   const remaining = useMemo(() => remainingByDigit(state.cells), [state.cells]);
 
@@ -178,28 +165,15 @@ export function Game({
 
   return (
     <main className={styles.game} aria-busy={loading || undefined}>
-      <header className={styles.header}>
-        {onHome && (
-          <button type="button" className={styles.homeButton} onClick={onHome}>
-            Home
-          </button>
-        )}
-        <div className={styles.titleBlock}>
-          <h1 className={styles.title}>{heading}</h1>
-          {caption !== undefined && <p className={styles.caption}>{caption}</p>}
-        </div>
-        <button
-          type="button"
-          className={styles.settingsButton}
-          aria-expanded={settingsOpen}
-          aria-controls="settings-panel"
-          onClick={() => {
-            setSettingsOpen((open) => !open);
-          }}
-        >
-          Settings
-        </button>
-      </header>
+      <GameHeader
+        heading={heading}
+        caption={caption}
+        settingsOpen={settingsOpen}
+        onHome={onHome}
+        onToggleSettings={() => {
+          setSettingsOpen((open) => !open);
+        }}
+      />
 
       {settingsOpen && (
         <SettingsPanel
@@ -249,52 +223,27 @@ export function Game({
 
       <section className={styles.controls} inert={loading}>
         {!over && (
-          <div className={styles.status}>
-            <p className={styles.statusItem} aria-label={`Time ${formatElapsed(elapsedMs)}`}>
-              <span aria-hidden="true">{formatElapsed(elapsedMs)}</span>
-            </p>
-            <p className={styles.statusItem} data-warn={mistakes >= STRIKE_LIMIT - 1 || undefined}>
-              {mistakeLabel}
-            </p>
-            <button
-              type="button"
-              className={styles.pauseButton}
-              aria-pressed={paused}
-              disabled={!started && !paused}
-              onClick={() => {
-                setPaused((current) => !current);
-              }}
-            >
-              {paused ? 'Resume' : 'Pause'}
-            </button>
-          </div>
+          <GameStatus
+            elapsedMs={elapsedMs}
+            mistakes={mistakes}
+            mistakeLabel={mistakeLabel}
+            paused={paused}
+            canPause={started || paused}
+            onTogglePause={() => {
+              setPaused((current) => !current);
+            }}
+          />
         )}
-        {solved ? (
-          <div role="status" className={styles.solved}>
-            <p className={styles.solvedText}>Solved!</p>
-            <p className={styles.solvedStats}>
-              {formatElapsed(elapsedMs)} {'·'} {mistakeLabel}
-            </p>
-            {solvedActions ?? (
-              <button
-                type="button"
-                className={styles.again}
-                onClick={() => {
-                  dispatch({ type: 'reset' });
-                }}
-              >
-                Play again
-              </button>
-            )}
-          </div>
-        ) : failed ? (
-          <div role="alert" className={styles.solved}>
-            <p className={styles.solvedText}>Game over</p>
-            <p className={styles.solvedStats}>
-              Three strikes {'·'} {formatElapsed(elapsedMs)}
-            </p>
-            {failedActions ?? solvedActions}
-          </div>
+        {over ? (
+          <GameOver
+            solved={solved}
+            elapsedMs={elapsedMs}
+            mistakeLabel={mistakeLabel}
+            actions={solved ? solvedActions : (failedActions ?? solvedActions)}
+            onPlayAgain={() => {
+              dispatch({ type: 'reset' });
+            }}
+          />
         ) : (
           <div inert={paused} className={styles.pad} data-hidden={paused || undefined}>
             <NumberPad
