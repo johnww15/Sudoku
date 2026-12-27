@@ -10,7 +10,8 @@
     "shared",
     "backend",
     "frontend",
-    "scripts"
+    "scripts",
+    "e2e"
   ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,green \"npm run dev -w @sudoku/backend\" \"npm run dev -w @sudoku/frontend\"",
@@ -27,7 +28,8 @@
     "build:vercel": "npm run build:vercel -w @sudoku/backend && npm run build -w @sudoku/frontend && npm run migrate:production -w @sudoku/backend",
     "puzzles:generate": "npm run generate -w @sudoku/scripts --",
     "puzzles:regrade": "npm run regrade -w @sudoku/scripts --",
-    "theme:build": "npm run theme:build -w @sudoku/scripts && prettier --write frontend/src/features/theme/tokens/tokens.css"
+    "theme:build": "npm run theme:build -w @sudoku/scripts && prettier --write frontend/src/features/theme/tokens/tokens.css",
+    "test:e2e": "npm run build -w @sudoku/frontend && npm run journeys -w @sudoku/e2e && npm run budgets -w @sudoku/e2e"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [

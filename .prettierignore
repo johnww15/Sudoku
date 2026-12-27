@@ -5,3 +5,5 @@ coverage
 .vercel
 package-lock.json
 backend/drizzle
+playwright-report
+test-results

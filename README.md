@@ -58,6 +58,22 @@ TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/sudoku_test npm ru
 
 The tests **erase the database**, so they only accept a local one whose name ends in `_test`, and they never read `DATABASE_URL`.
 
+### End-to-end tests and budgets
+
+Playwright drives the built app on a phone-sized screen (and once on a desktop one), against the real API and a local Postgres holding a fixed set of puzzles, with the headers from `vercel.json`. About a minute in all, plus the install; CI runs it on every pull request.
+
+```bash
+docker run --rm -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=sudoku_e2e postgres:18
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+Another local database can be named in `E2E_DATABASE_URL`. It is **erased**, so it must be local and end in `_e2e`. After a failure, `npx playwright show-report e2e/playwright-report` shows the traces and screenshots; CI attaches them to the run.
+
+The budgets fail the run when the first screen's script passes 150 KB gzipped, the stats, achievements or settings screen is no longer loaded on demand, a Lighthouse mobile score (performance, accessibility, best practices) drops below 90, or selecting a cell takes 100 ms on a processor slowed four times.
+
+**Flaky tests:** there are no retries. A test that fails now and then is fixed, or set aside by adding `@quarantine` and a ticket number to its title, which leaves it out of the run; nothing is skipped without a ticket.
+
 ## Deployment (Vercel)
 
 One Vercel project serves both the frontend and the API, so the browser only talks to a single origin (cookies are first-party, no CORS).
