@@ -1,14 +1,21 @@
-# Weekly dependency update pull requests; minor and patch updates come as one.
+# Monthly dependency update pull requests; minor and patch updates come as one. Major versions are
+# left out, to be taken up by hand.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
