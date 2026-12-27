@@ -40,7 +40,7 @@ export function NumberPad({
               onDigit(digit);
             }}
           >
-            <span className={styles.digit}>{digit}</span>
+            <span className={styles.digit}>{digit}</span>{' '}
             <span className={styles.count} aria-hidden="true">
               {left}
             </span>

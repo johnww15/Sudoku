@@ -94,3 +94,25 @@
     justify-content: flex-start;
   }
 }
+
+/*
+ * Enlarged text. An em in a media query is the reader's own text size, so this matches a phone
+ * whose text has been turned up, and not a small phone at the usual size (320px is 20em).
+ */
+@media (max-width: 19em) {
+  .header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .titleBlock {
+    order: -1;
+    width: 100%;
+  }
+
+  .homeButton,
+  .settingsButton {
+    position: static;
+    padding: 0;
+  }
+}
