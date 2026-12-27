@@ -5,40 +5,18 @@ import type { Context, Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { BlankEnv, BlankSchema } from 'hono/types';
 import { fail } from '../../app/fail';
+import { address, allowed, tooMany } from '../../app/rateLimit';
 import { sameOriginJson, smallBody } from '../../app/guards';
 import { currentAccount, SESSION_COOKIE, sha256 } from '../currentAccount';
 import type { Account, AccountStore } from '../accountStore/accountStore';
 import { hashPassword, isCommonPassword, verifyPassword } from '../password/password';
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
-const MINUTE = 60 * 1000;
-
-/** How many attempts each key may make within its window. */
-export const LIMITS = {
-  loginByUsername: { max: 5, windowMs: 15 * MINUTE },
-  loginByAddress: { max: 20, windowMs: 15 * MINUTE },
-  registerByAddress: { max: 5, windowMs: 60 * MINUTE },
-  registerByUsername: { max: 5, windowMs: 60 * MINUTE },
-} as const;
-
-/** Vercel sets these itself, so a caller cannot choose them there. */
-function address(c: Context): string {
-  return (
-    c.req.header('x-real-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-  );
-}
-
 export function addAuthRoutes(app: Hono<BlankEnv, BlankSchema, '/api'>, store: AccountStore) {
-  async function allowed(name: keyof typeof LIMITS, subject: string): Promise<boolean> {
-    const { max, windowMs } = LIMITS[name];
-    // Hashed so the table holds no addresses or usernames.
-    return (await store.countAttempt(`${name}:${sha256(subject)}`, windowMs)) <= max;
-  }
-
-  const tooMany = (c: Context) =>
-    fail(c, 429, 'rate_limited', 'Too many attempts. Wait a few minutes, then try again.');
-
   async function startSession(c: Context, account: Account) {
+    // The session this browser held before is ended, not left to run out.
+    const previous = getCookie(c, SESSION_COOKIE);
+    if (previous) await store.deleteSession(sha256(previous));
     const token = randomBytes(32).toString('base64url');
     await store.createSession({
       userId: account.id,
@@ -70,8 +48,8 @@ export function addAuthRoutes(app: Hono<BlankEnv, BlankSchema, '/api'>, store: A
       return fail(c, 400, 'invalid_input', 'That password is too common. Choose another.');
     }
     if (
-      !(await allowed('registerByAddress', address(c))) ||
-      !(await allowed('registerByUsername', username.toLowerCase()))
+      !(await allowed(store, 'registerByAddress', address(c))) ||
+      !(await allowed(store, 'registerByUsername', username.toLowerCase()))
     ) {
       return tooMany(c);
     }
@@ -84,13 +62,15 @@ export function addAuthRoutes(app: Hono<BlankEnv, BlankSchema, '/api'>, store: A
     c.header('Cache-Control', 'no-store');
     const wrong = () => fail(c, 401, 'invalid_credentials', 'Wrong username or password.');
     const parsed = loginBodySchema.safeParse(await readJson(c));
-    if (!parsed.success) return wrong();
+    if (!parsed.success) {
+      return fail(c, 400, 'invalid_input', 'Enter your username and password.');
+    }
     const { username, password } = parsed.data;
     const name = username.toLowerCase();
     // The address is checked first, so one caller cannot use up many accounts' attempts.
     if (
-      !(await allowed('loginByAddress', address(c))) ||
-      !(await allowed('loginByUsername', name))
+      !(await allowed(store, 'loginByAddress', address(c))) ||
+      !(await allowed(store, 'loginByUsername', name))
     ) {
       return tooMany(c);
     }
@@ -105,6 +85,14 @@ export function addAuthRoutes(app: Hono<BlankEnv, BlankSchema, '/api'>, store: A
     c.header('Cache-Control', 'no-store');
     const token = getCookie(c, SESSION_COOKIE);
     if (token) await store.deleteSession(sha256(token));
+    deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true });
+    return c.json({ user: null } satisfies MeResponse);
+  });
+
+  app.post('/auth/logout-all', sameOriginJson, smallBody, async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const account = await currentAccount(c, store);
+    if (account) await store.deleteUserSessions(account.id);
     deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true });
     return c.json({ user: null } satisfies MeResponse);
   });

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app/app';
 import type { Account, AccountStore } from '../accountStore/accountStore';
-import { LIMITS } from './authRoutes';
+import { LIMITS } from '../../app/rateLimit';
 
 type Stored = Account & { passwordHash: string };
 
@@ -27,6 +27,10 @@ function memoryStore() {
       Promise.resolve(users.find((user) => user.id === sessions.get(tokenHash)) ?? null),
     deleteSession(tokenHash) {
       sessions.delete(tokenHash);
+      return Promise.resolve();
+    },
+    deleteUserSessions(userId) {
+      for (const [hash, owner] of sessions) if (owner === userId) sessions.delete(hash);
       return Promise.resolve();
     },
     countAttempt(key) {

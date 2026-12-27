@@ -19,12 +19,23 @@ async function readJson(
   return { status: response.status, body };
 }
 
+const REQUIRED_HEADERS = [
+  'content-security-policy',
+  'strict-transport-security',
+  'x-content-type-options',
+];
+
 /** Returns what is wrong with a deployment; an empty list means it is healthy. */
 export async function checkDeploy(options: CheckOptions): Promise<string[]> {
   const { url, expectedSchemaVersion, fetch: get = fetch } = options;
   const problems: string[] = [];
 
   try {
+    const page = await get(new URL('/', url), { signal: AbortSignal.timeout(15_000) });
+    for (const header of REQUIRED_HEADERS) {
+      if (!page.headers.has(header)) problems.push(`The page is served without ${header}.`);
+    }
+
     const { status, body } = await readJson(get, new URL('/api/health', url));
     const health = healthResponseSchema.safeParse(body);
     if (status !== 200 || !health.success || !health.data.ok) {

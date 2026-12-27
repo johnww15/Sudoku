@@ -1,5 +1,5 @@
 import { computeStats } from '@sudoku/shared';
-import { saveGamesBodySchema } from '@sudoku/shared/api';
+import { saveGamesBodySchema, statsQuerySchema } from '@sudoku/shared/api';
 import type { FinishedGame, SaveGamesResponse, StatsResponse } from '@sudoku/shared/api';
 import type { Context, Hono } from 'hono';
 import type { BlankEnv, BlankSchema } from 'hono/types';
@@ -8,6 +8,8 @@ import type { AchievementStore } from '../../achievements/achievementStore/achie
 import { calendar } from '../../achievements/calendar';
 import { fail } from '../../app/fail';
 import { batchBody, sameOriginJson } from '../../app/guards';
+import { logError } from '../../app/log';
+import { allowed, tooMany } from '../../app/rateLimit';
 import type { AccountStore } from '../../auth/accountStore/accountStore';
 import { currentAccount } from '../../auth/currentAccount';
 import type { GameStore } from '../gameStore/gameStore';
@@ -32,7 +34,7 @@ export function addGameRoutes(
       if (timeZone && calendar(timeZone)) await achievements.remember(userId, { timeZone });
       return await awardAchievements(userId, { games: store, achievements }, { gameId });
     } catch (error) {
-      console.error('Awarding achievements failed:', error instanceof Error ? error.name : error);
+      logError('award_achievements', error);
       return [];
     }
   }
@@ -41,6 +43,7 @@ export function addGameRoutes(
     c.header('Cache-Control', 'no-store');
     const account = await currentAccount(c, accounts);
     if (!account) return signedOut(c);
+    if (!(await allowed(accounts, 'writesByAccount', account.id))) return tooMany(c);
     const body = saveGamesBodySchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success || (single && body.data.games.length !== 1)) {
       return fail(c, 400, 'invalid_input', 'Send a game, or a list of at most 100.');
@@ -86,7 +89,8 @@ export function addGameRoutes(
     c.header('Cache-Control', 'no-store');
     const account = await currentAccount(c, accounts);
     if (!account) return signedOut(c);
-    const dayOf = calendar(c.req.query('timeZone') ?? 'UTC');
+    const query = statsQuerySchema.safeParse(c.req.query());
+    const dayOf = query.success ? calendar(query.data.timeZone) : null;
     if (!dayOf) return fail(c, 400, 'invalid_query', 'timeZone: not a known time zone');
     const games = (await store.list(account.id)).map((game) => ({
       ...game,

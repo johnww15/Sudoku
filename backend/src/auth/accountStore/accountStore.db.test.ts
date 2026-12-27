@@ -47,6 +47,30 @@ describe('account store on Postgres', () => {
     expect(await store.findSession(live)).toBeNull();
   });
 
+  it('ends all of one account’s sessions and no one else’s', async () => {
+    const mine = await store.createUser('everywhere', 'hash');
+    const theirs = await store.createUser('bystander', 'hash');
+    const expiresAt = new Date(Date.now() + hour);
+    for (const [userId, letter] of [
+      [mine?.id ?? '', 'c'],
+      [mine?.id ?? '', 'd'],
+      [theirs?.id ?? '', 'e'],
+    ] as const) {
+      await store.createSession({
+        userId,
+        tokenHash: letter.repeat(64),
+        expiresAt,
+        userAgent: null,
+      });
+    }
+
+    await store.deleteUserSessions(mine?.id ?? '');
+
+    expect(await store.findSession('c'.repeat(64))).toBeNull();
+    expect(await store.findSession('d'.repeat(64))).toBeNull();
+    expect(await store.findSession('e'.repeat(64))).toMatchObject({ username: 'bystander' });
+  });
+
   it('counts attempts within a window and starts again after it', async () => {
     expect(await store.countAttempt('k', hour)).toBe(1);
     expect(await store.countAttempt('k', hour)).toBe(2);

@@ -80,12 +80,18 @@ export const finishedGameSchema = z.object({
 
 export type FinishedGame = z.infer<typeof finishedGameSchema>;
 
+/** Whose data a write is; no account's name is longer. */
+const owner = z.string().max(USERNAME_MAX_LENGTH);
+
+/** Query string of `GET /api/stats`. */
+export const statsQuerySchema = z.object({ timeZone: z.string().max(100).default('UTC') });
+
 /**
  * Body of both save endpoints. `username` says whose games these are, so a queue left by one
  * player is never filed under another who has since signed in. Games are checked one at a time.
  */
 export const saveGamesBodySchema = z.object({
-  username: z.string(),
+  username: owner,
   /** The player's calendar, for streak achievements. */
   timeZone: z.string().max(100).optional(),
   games: z.array(z.unknown()).min(1).max(GAMES_MAX_BATCH),
@@ -96,7 +102,7 @@ export const saveGamesBodySchema = z.object({
  * what the account's games and themes earn. The device's unlock times can only move one earlier.
  */
 export const syncAchievementsBodySchema = z.object({
-  username: z.string(),
+  username: owner,
   timeZone: z.string().max(100),
   themesTried: z.array(z.string().max(40)).max(ACHIEVEMENTS_MAX_SENT),
   unlocks: z
@@ -115,7 +121,7 @@ export const preferencesSchema = z.object({
 export type Preferences = z.infer<typeof preferencesSchema>;
 
 export const putPreferencesBodySchema = z.object({
-  username: z.string(),
+  username: owner,
   ...preferencesSchema.shape,
 });
 

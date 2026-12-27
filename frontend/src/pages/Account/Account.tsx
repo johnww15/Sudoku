@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { logOut } from '../../api/account';
+import { logOut, logOutEverywhere } from '../../api/account';
 import { ROUTES } from '../../constants/routes';
 import { AccountForm } from '../../features/account/AccountForm/AccountForm';
 import { useAccount } from '../../features/account/useAccount/useAccount';
@@ -12,6 +12,16 @@ export function Account() {
   const navigate = useNavigate();
   const { user, isError, setUser } = useAccount();
   const [logOutFailed, setLogOutFailed] = useState(false);
+
+  const end = (session: typeof logOut) => {
+    setLogOutFailed(false);
+    session()
+      .then(setUser)
+      .catch((error: unknown) => {
+        setLogOutFailed(true);
+        reportFailure('log out')(error);
+      });
+  };
 
   return (
     <main className={styles.page}>
@@ -28,8 +38,7 @@ export function Account() {
             Signed in as <strong>{user.username}</strong>
           </p>
           <p className={styles.note}>
-            Games you finish while logged in are saved to your account. Achievements and settings
-            stay on this device.
+            Your games, achievements and settings are saved to your account while you are logged in.
           </p>
           <UploadPrompt key={user.username} username={user.username} />
           {logOutFailed && (
@@ -41,16 +50,19 @@ export function Account() {
             type="button"
             className={styles.logOut}
             onClick={() => {
-              setLogOutFailed(false);
-              logOut()
-                .then(setUser)
-                .catch((error: unknown) => {
-                  setLogOutFailed(true);
-                  reportFailure('log out')(error);
-                });
+              end(logOut);
             }}
           >
             Log out
+          </button>
+          <button
+            type="button"
+            className={styles.logOut}
+            onClick={() => {
+              end(logOutEverywhere);
+            }}
+          >
+            Log out everywhere
           </button>
         </div>
       ) : user === null || isError ? (

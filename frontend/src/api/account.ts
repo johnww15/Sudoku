@@ -39,3 +39,4 @@ export const fetchMe = () => request('me');
 export const register = (credentials: Credentials) => request('auth/register', credentials);
 export const logIn = (credentials: Credentials) => request('auth/login', credentials);
 export const logOut = () => request('auth/logout', {});
+export const logOutEverywhere = () => request('auth/logout-all', {});

@@ -90,7 +90,11 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       proxy: {
-        '/api': env.VITE_API_PROXY_TARGET ?? 'http://localhost:3001',
+        // The host is passed on as the browser sent it, so the API's same-origin check holds.
+        '/api': {
+          target: env.VITE_API_PROXY_TARGET ?? 'http://localhost:3001',
+          changeOrigin: false,
+        },
       },
     },
     test: {
