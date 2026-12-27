@@ -22,7 +22,7 @@
     "@vercel/functions": "^4.0.8",
     "drizzle-orm": "^0.45.4",
     "esbuild": "^0.28.2",
-    "hono": "^4.13.23",
+    "hono": "^5.0.5",
     "pg": "^8.23.1"
   },
   "devDependencies": {
