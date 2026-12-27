@@ -1,0 +1,19 @@
+{
+  "name": "@sudoku/e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "journeys": "playwright test --project=mobile --project=desktop",
+    "budgets": "playwright test --project=budgets --workers=1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@sudoku/shared": "*",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "lighthouse": "^13.9.1",
+    "pg": "^8.23.1"
+  }
+}

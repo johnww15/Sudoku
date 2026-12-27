@@ -18,7 +18,7 @@ Last reviewed: 2026-12-27 (SUD-022). Revisit when a new kind of data, endpoint o
 | Boundary                        | What is assumed                                                                                                                                          |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Browser to API                  | Nothing sent is trusted: bodies and queries are validated, the player comes only from the session cookie, and achievements are worked out by the server. |
-| API to database                 | The API connects as a role limited to the app's tables (`app-database-role.sql`).                                                                        |
+| API to database                 | The API connects as the database owner for now. A role limited to the app's tables is written (`app-database-role.sql`) but not yet in use.              |
 | Build and workflows to database | Migrations use the owner role; the weekly top-up uses a role that can only read and add puzzles.                                                         |
 | GitHub and Vercel               | Merging to `main` releases, so these two accounts are as powerful as the database owner.                                                                 |
 
@@ -38,6 +38,7 @@ Last reviewed: 2026-12-27 (SUD-022). Revisit when a new kind of data, endpoint o
 
 ## Accepted risks
 
+- **The API has more database access than it needs** until it connects with the restricted role, so a flaw in it could reach every table.
 - **Solutions are sent to the device.** Offline play and instant feedback need them, so a player can cheat. There are no public rankings.
 - **Times and results are reported by the device.** They are only sanity-checked, and only affect that player's own statistics.
 - **The puzzle pool can be copied slowly.** The rate limit slows it; the puzzles are generated and replaceable.
@@ -50,10 +51,10 @@ Last reviewed: 2026-12-27 (SUD-022). Revisit when a new kind of data, endpoint o
 
 ## Secrets and variables
 
-| Name                    | Where it is set                                  | Access it gives                              |
-| ----------------------- | ------------------------------------------------ | -------------------------------------------- |
-| `DATABASE_URL`          | Vercel (Production, Preview), `.env.local`       | The API's role (see `app-database-role.sql`) |
-| `DATABASE_URL_UNPOOLED` | Vercel (Production), GitHub secret, `.env.local` | Database owner, for migrations               |
-| `DATABASE_URL_PUZZLES`  | GitHub secret                                    | Read and add puzzles only                    |
+| Name                    | Where it is set                                  | Access it gives                                     |
+| ----------------------- | ------------------------------------------------ | --------------------------------------------------- |
+| `DATABASE_URL`          | Vercel (Production, Preview), `.env.local`       | Database owner, until the restricted role is in use |
+| `DATABASE_URL_UNPOOLED` | Vercel (Production), GitHub secret, `.env.local` | Database owner, for migrations                      |
+| `DATABASE_URL_PUZZLES`  | GitHub secret                                    | Read and add puzzles only                           |
 
 `TEST_DATABASE_URL`, `NEON_BRANCH`, `PORT` and `VITE_API_PROXY_TARGET` are not secrets.

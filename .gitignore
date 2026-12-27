@@ -31,3 +31,7 @@ Desktop.ini
 
 .vercel
 .env*.local
+
+# End-to-end test output
+playwright-report/
+test-results/
