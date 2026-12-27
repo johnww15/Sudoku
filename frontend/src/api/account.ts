@@ -11,13 +11,13 @@ export class AccountError extends Error {}
 
 const UNAVAILABLE = 'Accounts are unavailable right now. Check your connection and try again.';
 
-async function request(path: string, body?: object): Promise<UserDto | null> {
+async function request(path: string, body?: object, method = 'POST'): Promise<UserDto | null> {
   let response: Response;
   try {
     response = await fetch(
       `/api/${path}`,
       body && {
-        method: 'POST',
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       },
@@ -40,3 +40,8 @@ export const register = (credentials: Credentials) => request('auth/register', c
 export const logIn = (credentials: Credentials) => request('auth/login', credentials);
 export const logOut = () => request('auth/logout', {});
 export const logOutEverywhere = () => request('auth/logout-all', {});
+export const changePassword = (body: { currentPassword: string; newPassword: string }) =>
+  request('auth/password', body);
+export const deleteAccount = (password: string) => request('me', { password }, 'DELETE');
+/** A link to it downloads the player's data as a file. */
+export const EXPORT_URL = '/api/me/export';

@@ -4,6 +4,10 @@ import { newGame } from '../support/game';
 const LIMIT_MS = 100;
 
 test('selecting a cell shows within 100 ms on a slow processor', async ({ page }) => {
+  // A returning player: the introduction would be in the way.
+  await page.addInitScript(() => {
+    window.localStorage.setItem('sudoku.welcomed', '1');
+  });
   await page.goto('/');
   await newGame(page, 'Easy');
   const session = await page.context().newCDPSession(page);

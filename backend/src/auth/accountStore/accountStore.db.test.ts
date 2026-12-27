@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase } from '../../testing/testDatabase/testDatabase';
 import type { TestDatabase } from '../../testing/testDatabase/testDatabase';
+import { games, puzzles, sessions, userAchievements, userPreferences } from '../../db/schema';
 import { createAccountStore } from './accountStore';
 import type { AccountStore } from './accountStore';
 
@@ -69,6 +70,63 @@ describe('account store on Postgres', () => {
     expect(await store.findSession('c'.repeat(64))).toBeNull();
     expect(await store.findSession('d'.repeat(64))).toBeNull();
     expect(await store.findSession('e'.repeat(64))).toMatchObject({ username: 'bystander' });
+  });
+
+  it('removes everything filed under a deleted account, and only that', async () => {
+    const mine = (await store.createUser('leaving', 'hash'))?.id ?? '';
+    const theirs = (await store.createUser('staying', 'hash'))?.id ?? '';
+    const [puzzle] = await database.db
+      .insert(puzzles)
+      .values({
+        difficulty: 'easy',
+        number: 1,
+        givens: '0'.repeat(81),
+        solution: '1'.repeat(81),
+        techniqueScore: 1,
+        hardestTechnique: 'single',
+        generatorVersion: 1,
+        canonicalHash: '2'.repeat(81),
+      })
+      .returning({ id: puzzles.id });
+    for (const [userId, letter] of [
+      [mine, 'f'],
+      [theirs, '0'],
+    ] as const) {
+      await store.createSession({
+        userId,
+        tokenHash: letter.repeat(64),
+        expiresAt: new Date(Date.now() + hour),
+        userAgent: null,
+      });
+      await database.db.insert(games).values({
+        userId,
+        clientGameId: 'g1',
+        puzzleId: puzzle?.id ?? '',
+        difficulty: 'easy',
+        number: 1,
+        status: 'completed',
+        elapsedMs: 1000,
+        mistakes: 0,
+        hintsUsed: 0,
+        endedAt: new Date(),
+      });
+      await database.db
+        .insert(userAchievements)
+        .values({ userId, code: 'first-win', unlockedAt: new Date() });
+      await database.db
+        .insert(userPreferences)
+        .values({ userId, settings: {}, updatedAt: new Date() });
+    }
+
+    await store.deleteUser(mine);
+
+    for (const table of [sessions, games, userAchievements, userPreferences]) {
+      const owners = await database.db.select({ userId: table.userId }).from(table);
+      expect(owners.map((row) => row.userId)).not.toContain(mine);
+      expect(owners.map((row) => row.userId)).toContain(theirs);
+    }
+    expect(await store.findUser('leaving')).toBeNull();
+    expect(await store.findUser('staying')).not.toBeNull();
   });
 
   it('counts attempts within a window and starts again after it', async () => {

@@ -12,6 +12,9 @@ export interface AccountStore {
   /** Null when the username is taken, whatever its case. */
   createUser(username: string, passwordHash: string): Promise<Account | null>;
   findUser(username: string): Promise<(Account & { passwordHash: string }) | null>;
+  setPassword(userId: string, passwordHash: string): Promise<void>;
+  /** Removes the account and, by cascade, everything filed under it. */
+  deleteUser(userId: string): Promise<void>;
   /** Also notes the login and drops the user's expired sessions. */
   createSession(session: {
     userId: string;
@@ -49,6 +52,14 @@ export function createAccountStore(getDb: () => Database): AccountStore {
         .from(users)
         .where(sameName(username));
       return found ?? null;
+    },
+
+    async setPassword(userId, passwordHash) {
+      await getDb().update(users).set({ passwordHash }).where(eq(users.id, userId));
+    },
+
+    async deleteUser(userId) {
+      await getDb().delete(users).where(eq(users.id, userId));
     },
 
     async createSession({ userId, tokenHash, expiresAt, userAgent }) {

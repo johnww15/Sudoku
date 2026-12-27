@@ -8,6 +8,7 @@ import { Appearance } from '../pages/Appearance/Appearance';
 import { Account } from '../pages/Account/Account';
 import { Home } from '../pages/Home/Home';
 import { Play } from '../pages/Play/Play';
+import { FirstRun } from '../features/onboarding/FirstRun/FirstRun';
 import { PoolRefill } from '../features/game/PoolRefill/PoolRefill';
 import { InstallProvider } from '../features/pwa/InstallProvider/InstallProvider';
 import { UpdateNotice } from '../features/pwa/PwaPrompts/PwaPrompts';
@@ -18,6 +19,9 @@ import { useApplySettings } from '../features/theme/useApplySettings/useApplySet
 
 // Fetched when first opened, to keep what the first screen downloads small. The service worker
 // caches them with the rest, so they open offline too.
+const About = lazy(() =>
+  import('../pages/About/About').then((module) => ({ default: module.About })),
+);
 const AchievementsPage = lazy(() =>
   import('../features/achievements/AchievementsPage/AchievementsPage').then((module) => ({
     default: module.AchievementsPage,
@@ -44,6 +48,7 @@ export function AppRoutes({ children }: { children?: ReactNode }) {
           <Route path={ROUTES.appearance} element={<Appearance />} />
           <Route path={ROUTES.achievements} element={<AchievementsPage />} />
           <Route path={ROUTES.account} element={<Account />} />
+          <Route path={ROUTES.about} element={<About />} />
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
         </Routes>
       </Suspense>
@@ -75,6 +80,7 @@ export function App() {
               <AchievementSync />
               <PreferencesSync />
               <PoolRefill />
+              <FirstRun />
             </AppRoutes>
           </SyncProvider>
           <UpdateNotice />

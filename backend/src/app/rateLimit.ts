@@ -11,6 +11,8 @@ export const LIMITS = {
   loginByAddress: { max: 20, windowMs: 15 * MINUTE },
   registerByAddress: { max: 5, windowMs: 60 * MINUTE },
   registerByUsername: { max: 5, windowMs: 60 * MINUTE },
+  /** Changing the password or deleting the account, each of which checks the password. */
+  passwordByAccount: { max: 5, windowMs: 15 * MINUTE },
   /** Far above play and a refill of the offline pool; it slows copying the whole puzzle pool. */
   puzzlesByAddress: { max: 120, windowMs: 10 * MINUTE },
   /** Saving games, achievements and settings, counted together. */

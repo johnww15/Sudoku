@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { GameplayOptions } from '../../features/settings/GameplayOptions/GameplayOptions';
 import {
@@ -10,6 +11,7 @@ import type {
   DigitScale,
   MotionSetting,
 } from '../../features/settings/settings/settings';
+import { Welcome } from '../../features/onboarding/Welcome/Welcome';
 import { InstallSetting } from '../../features/pwa/InstallSetting/InstallSetting';
 import { useSettings } from '../../features/settings/useSettings/useSettings';
 import { ROUTES } from '../../constants/routes';
@@ -31,6 +33,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [settings, update] = useSettings();
+  const [introducing, setIntroducing] = useState(false);
   // A direct visit has nothing to go back to, so Back goes home instead.
   const goBack = () => {
     if (location.key === 'default') void navigate(ROUTES.home);
@@ -81,6 +84,29 @@ export function SettingsPage() {
               >
                 Change
               </button>
+            </div>
+            <div className={styles.field}>
+              <span>Help</span>
+              <span className={styles.buttons}>
+                <button
+                  type="button"
+                  className={styles.fieldButton}
+                  onClick={() => {
+                    setIntroducing(true);
+                  }}
+                >
+                  How to play
+                </button>
+                <button
+                  type="button"
+                  className={styles.fieldButton}
+                  onClick={() => {
+                    void navigate(ROUTES.about);
+                  }}
+                >
+                  About
+                </button>
+              </span>
             </div>
             <label className={styles.field}>
               <span>Board size</span>
@@ -144,6 +170,14 @@ export function SettingsPage() {
           </div>
         </section>
       </div>
+
+      {introducing && (
+        <Welcome
+          onClose={() => {
+            setIntroducing(false);
+          }}
+        />
+      )}
     </main>
   );
 }

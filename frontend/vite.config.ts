@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -17,9 +18,14 @@ function prePaintTheme(): Plugin {
   };
 }
 
+const { version } = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as { version: string };
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
+    define: { __APP_VERSION__: JSON.stringify(version) },
     plugins: [
       react(),
       prePaintTheme(),
@@ -52,6 +58,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // The app shell: scripts, styles, the page, icons and fonts.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
+          // Only other sites show the link preview, so devices do not download it.
+          globIgnores: ['og.png'],
           cleanupOutdatedCaches: true,
           navigateFallback: 'index.html',
           // API calls are never answered with the page.

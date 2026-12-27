@@ -37,7 +37,7 @@ for (const theme of THEME_IDS) {
     await choose(page, 'Theme', theme);
     await check(page, 'appearance');
 
-    for (const path of ['/settings', '/stats', '/achievements', '/account']) {
+    for (const path of ['/settings', '/stats', '/achievements', '/account', '/about']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await check(page, path);
@@ -96,6 +96,8 @@ test('the board passes axe in every palette and theme', async ({ page }) => {
 test('a signed-in player’s screens pass axe', async ({ page }) => {
   await signIn(page, newUsername(), true);
   await check(page, 'account, signed in');
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await check(page, 'delete account');
   await page.goto('/');
   await check(page, 'home, signed in');
 });
@@ -133,4 +135,13 @@ test('the screens that only trouble reaches pass axe', async ({ page }) => {
   await wrong(third!);
   await expect(page.getByRole('alert')).toBeVisible();
   await check(page, 'three strikes');
+});
+
+test.describe('a new player', () => {
+  test.use({ newPlayer: true });
+  test('the introduction passes axe', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await check(page, 'introduction');
+  });
 });

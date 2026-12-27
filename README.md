@@ -2,6 +2,16 @@
 
 A mobile-first Sudoku web app with four difficulty levels, hint tracking, achievements, and customisable themes. Built as a React frontend and a Node API in a single repository, deployed as a single Vercel project with PostgreSQL on Neon.
 
+**Play it:** https://sudoku-nine-khaki.vercel.app
+
+| Home                                          | A game                                           | Settings                                              |
+| --------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------- |
+| ![The home screen](docs/screenshots/home.png) | ![A game in progress](docs/screenshots/game.png) | ![The settings screen](docs/screenshots/settings.png) |
+
+## Architecture
+
+The browser app is a PWA that works on its own: puzzles are cached and games, statistics and achievements are kept on the device. An account adds one serverless API on the same origin, which stores finished games in Postgres and works out achievements from them. The rules of the game, the solver and grader, the request schemas and the themes live in `shared`, so the app and the API cannot disagree. Puzzles are generated ahead of time by a scheduled job, never during a request.
+
 The full product and technical specification is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Tech stack
@@ -216,7 +226,7 @@ npm run puzzles:generate -- --difficulty insane --count 20 --dry-run   # generat
 
 ## Playing
 
-Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&seed=n`) and `/stats`. Vercel rewrites every non-API path to `index.html` so direct links work.
+Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&seed=n`), `/stats`, `/achievements`, `/settings`, `/appearance`, `/account` and `/about`. Vercel rewrites every non-API path to `index.html` so direct links work.
 
 - **Home:** one centred column that never scrolls, on any screen size or orientation. The cards are Resume (the game in progress, with its difficulty and time played), Play again (the last completed puzzle), Easy, Medium, Hard and Insane in a 2x2 grid, and Go to puzzle, which opens a picker (difficulty and number) in place of the cards. Stats, Achievements and Settings sit in a row below. Starting a game while one is in progress asks first, in place of the cards: Resume it, Start new game (the old one is recorded as abandoned) or Cancel.
 - **Board:** same-digit, row/column/box and conflict highlighting; pencil notes with undo and redo (a notes switch, and digit-first input as a setting); keyboard play (digits, arrows, `N` for notes, `Ctrl+Z` / `Ctrl+Y`).
@@ -225,13 +235,14 @@ Routes: `/` (home), `/play` (`?difficulty=hard`, optionally `&number=137` and `&
 - **Hints:** three per game. A hint fills the selected empty or wrong cell, or, with nothing selected, a cell the simplest available technique can place. A hinted cell is locked, is not undoable, never counts as a mistake and clears that digit from its peers' notes. A hint on a given, an earlier hint or an already-correct cell is refused and not used.
 - **Finishing:** a win shows the completion screen (time, mistakes, hints used, a Hint-free badge, personal bests). The Stats page shows played, won, win rate, day streaks, best times per difficulty (hint-free and any) and the recent games.
 - **Repeats:** puzzles finished on this device are sent as `exclude` so new games do not repeat them. If a player has finished every puzzle of a level, repeats are served in disguise with a short notice. Replaying a finished puzzle always goes through `disguisePuzzle` with a random seed kept in the URL, so reloading shows the same view.
+- **First run:** a three step introduction shows the first time Home opens, and again from Settings, _How to play_.
 - **Errors:** a crash while rendering shows a "Something went wrong" panel (Reload, Home) instead of a blank page.
 
 ### Accounts
 
 Optional, username and password only, with **no recovery of any kind**; the registration form says so before the account is created. It keeps finished games, so statistics and history follow the player to other devices; achievements and settings follow too, while the game in progress stays on its device. Guests are unaffected.
 
-- **Endpoints:** `POST /api/auth/register`, `/login`, `/logout`, `/logout-all` and `GET /api/me`. Writes must be same-origin JSON.
+- **Endpoints:** `POST /api/auth/register`, `/login`, `/logout`, `/logout-all`, `/password` (needs the current one and logs out other sessions), `GET /api/me`, `DELETE /api/me` (needs the password and removes every row) and `GET /api/me/export`. Writes must be same-origin JSON.
 - **Passwords:** Argon2id (64 MiB, 3 passes), 10 to 128 characters, checked against a bundled list of 2,000 common ones. Only the hash is stored.
 - **Sessions:** a random token in an `HttpOnly; Secure; SameSite=Lax` cookie for 30 days. The database keeps its SHA-256, and logging out deletes it; _Log out everywhere_ deletes all of the account's.
 - **Rate limits** (counted in Postgres, keys hashed): login 5 per username and 20 per address each 15 minutes; registration 5 per address and per username each hour; puzzle fetches 120 per address and saves 120 per account each 10 minutes. Anyone can use up a username's attempts, which locks it for up to 15 minutes.
@@ -280,6 +291,7 @@ The in-progress game carries a `schemaVersion` (currently 3). Older versions (1 
 
 - Branches: `feature/<short-description>`; open a pull request into `main`.
 - CI must pass (format check, lint, typecheck, test, build) before merging.
+- Releases follow [`docs/release-checklist.md`](docs/release-checklist.md).
 
 ## Licence
 

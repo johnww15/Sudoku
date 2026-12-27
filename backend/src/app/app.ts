@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { addAchievementRoutes } from '../achievements/achievementRoutes/achievementRoutes';
 import type { AchievementStore } from '../achievements/achievementStore/achievementStore';
 import { addAuthRoutes } from '../auth/authRoutes/authRoutes';
+import { addExportRoutes } from '../auth/exportRoutes/exportRoutes';
 import { currentAccount } from '../auth/currentAccount';
 import { addGameRoutes } from '../games/gameRoutes/gameRoutes';
 import type { GameStore } from '../games/gameStore/gameStore';
@@ -106,6 +107,10 @@ export function createApp({
   if (accounts && games) addGameRoutes(app, accounts, games, achievements);
   if (accounts && games && achievements) addAchievementRoutes(app, accounts, games, achievements);
   if (accounts && preferences) addPreferenceRoutes(app, accounts, preferences);
+
+  if (accounts && games && achievements && preferences) {
+    addExportRoutes(app, { accounts, games, achievements, preferences });
+  }
 
   return app;
 }

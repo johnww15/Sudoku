@@ -20,7 +20,14 @@ async function watch(context: BrowserContext, problems: string[]) {
   context.on('weberror', (error) => problems.push(error.error().message));
 }
 
+const returning = () => {
+  // Also runs in blank pages, such as the one axe opens, which have no storage.
+  if (location.protocol.startsWith('http')) window.localStorage.setItem('sudoku.welcomed', '1');
+};
+
 interface Fixtures {
+  /** Opens the app as on a device that has never run it, so the introduction shows. */
+  newPlayer: boolean;
   problems: string[];
   /** A second device: its own storage and cookies. */
   elsewhere: () => Promise<BrowserContext>;
@@ -32,6 +39,7 @@ export const test = base.extend<Fixtures>({
   extraHTTPHeaders: async ({}, use) => {
     await use({ 'x-real-ip': address() });
   },
+  newPlayer: [false, { option: true }],
   // Only the offline journey needs the service worker; elsewhere it would hide the network.
   serviceWorkers: 'block',
   problems: [
@@ -43,8 +51,9 @@ export const test = base.extend<Fixtures>({
     },
     { auto: true },
   ],
-  context: async ({ context, problems }, use) => {
+  context: async ({ context, problems, newPlayer }, use) => {
     await watch(context, problems);
+    if (!newPlayer) await context.addInitScript(returning);
     // Lets a test move time on, so that a puzzle solved by a script takes a believable while.
     await context.clock.install();
     await use(context);
@@ -58,6 +67,7 @@ export const test = base.extend<Fixtures>({
         extraHTTPHeaders: { 'x-real-ip': address() },
       });
       await watch(context, problems);
+      await context.addInitScript(returning);
       opened.push(context);
       return context;
     });
